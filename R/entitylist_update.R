@@ -28,6 +28,11 @@
 #' @template param-odkcv
 #' @template param-orders
 #' @template param-tz
+#' @param convert (lgl) Whether to convert pending Submissions when
+#'   `approval_required = FALSE`. ODK Central refuses to disable approval
+#'   while Submissions are pending and answers HTTP 400 code 400.29.
+#'   `TRUE` approves them and creates their Entities, `FALSE` leaves them
+#'   pending, and `NULL` (default) sends no `convert` parameter.
 #' @return A list of lists following the exact format and naming of the API
 #'   response for `entitylist_detail`.
 #'   Since this nested list is so deeply nested and irregularly shaped
@@ -67,12 +72,24 @@ entitylist_update <- function(
   retries = get_retries(),
   odkc_version = get_default_odkc_version(),
   orders = get_default_orders(),
-  tz = get_default_tz()
+  tz = get_default_tz(),
+  convert = NULL
 ) {
   yell_if_missing(url, un, pw, pid = pid, did = did)
 
   if (odkc_version |> semver_lt("2022.3")) {
     ru_msg_warn("entitylist_update is supported from v2022.3")
+  }
+  if (
+    !is.null(convert) &&
+      (!is.logical(convert) || length(convert) != 1L || is.na(convert))
+  ) {
+    ru_msg_abort("convert must be TRUE, FALSE, or NULL.")
+  }
+
+  query <- list()
+  if (!is.null(convert)) {
+    query$convert <- if (isTRUE(convert)) "true" else "false"
   }
 
   ru_http_request(
@@ -82,6 +99,7 @@ entitylist_update <- function(
       "v1/projects/{pid}/datasets/",
       "{URLencode(did, reserved = TRUE)}"
     ),
+    query = query,
     un = un,
     pw = pw,
     body = list(approvalRequired = approval_required),
