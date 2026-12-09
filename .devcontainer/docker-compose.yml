@@ -22,20 +22,26 @@
 
 services:
   postgres:
-    image: postgres:14
+    # ODK Central 2026.4 requires PostgreSQL 18.7 and exits at startup on any
+    # other version (central-backend lib/util/validate-db.js). pgautoupgrade
+    # supplies exactly 18.7 and upgrades a pg_data volume left behind by the
+    # old postgres:14 pin on first start, so existing dev containers keep
+    # their data. Pin by digest: the tag can be rebuilt.
+    image: pgautoupgrade/pgautoupgrade:18.7-trixie@sha256:9629733f68f9226b2bcff9523899ef47bfd73ed7c89bf8877c6b62b77dd0ab5b
     restart: unless-stopped
     environment:
       POSTGRES_USER: odk
       POSTGRES_PASSWORD: odk
       POSTGRES_DB: odk
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      # Postgres 18 stores data under /var/lib/postgresql/<major>/docker.
+      # Mount the parent: pgautoupgrade looks for a pre-18 cluster at
+      # /var/lib/postgresql/PG_VERSION and moves the new one beside it.
+      - pg_data:/var/lib/postgresql
       - ./postgres-init.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U odk -d odk"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+    # No healthcheck override. The image ships its own, which stays healthy
+    # while an upgrade runs; overriding it makes compose treat the upgrade
+    # as a failed start (pgautoupgrade README).
 
   # XLS -> XML on form publish. getodk/central's files/service/config.json.template
   # hardcodes host "pyxform", port 80, so the service name and port must match.
