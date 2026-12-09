@@ -14,7 +14,8 @@ entitylist_update(
   retries = get_retries(),
   odkc_version = get_default_odkc_version(),
   orders = get_default_orders(),
-  tz = get_default_tz()
+  tz = get_default_tz(),
+  convert = NULL
 )
 }
 \arguments{
@@ -82,6 +83,12 @@ Default:
 
 Read \code{vignette("setup", package = "ruODK")} to learn how \code{ruODK}'s
 timezone can be set globally or per function.}
+
+\item{convert}{(lgl) Whether to convert pending Submissions when
+\code{approval_required = FALSE}. ODK Central refuses to disable approval
+while Submissions are pending and answers HTTP 400 code 400.29.
+\code{TRUE} approves them and creates their Entities, \code{FALSE} leaves them
+pending, and \code{NULL} (default) sends no \code{convert} parameter.}
 }
 \value{
 A list of lists following the exact format and naming of the API

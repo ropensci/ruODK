@@ -20,6 +20,7 @@ test_that("form_list works", {
     "created_at",
     "updated_at",
     "webforms_enabled",
+    "autosave_enabled",
     "key_id",
     "version",
     "hash",
