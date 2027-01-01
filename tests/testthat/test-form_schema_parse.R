@@ -15,6 +15,22 @@ test_that("predict_ruodk_name works", {
   )
 })
 
+test_that("predict_ruodk_name cleans nested paths and names", {
+  testthat::expect_equal(
+    predict_ruodk_name("Bar Baz", "Submissions"),
+    "bar_baz"
+  )
+  testthat::expect_equal(
+    predict_ruodk_name("Bar Baz", "Submissions.my group"),
+    "my_group_bar_baz"
+  )
+  testthat::expect_equal(
+    predict_ruodk_name("rock", "Submissions.foo.bar"),
+    "foo_bar_rock"
+  )
+  testthat::expect_equal(predict_ruodk_name("A-B", "Submissions"), "a_b")
+})
+
 # nolint start
 # This test is retired, as the current test server runs at v1.4+
 # test_that("form_schema works with ODK Central v0.8", {
@@ -41,13 +57,13 @@ test_that("predict_ruodk_name works", {
 #   testthat::expect_true("encounter_start_datetime" %in% fs$name)
 #   testthat::expect_true("quadrat_photo" %in% fs$name)
 #   # # Attachments
-#   # fsp %>% dplyr::filter(type=="binary")
+#   # fsp |> dplyr::filter(type=="binary")
 #   #
 #   # # dateYime
-#   # fsp %>% dplyr::filter(type=="dateTime")
+#   # fsp |> dplyr::filter(type=="dateTime")
 #   #
 #   # # Point location
-#   # fsp %>% dplyr::filter(type=="geopoint")
+#   # fsp |> dplyr::filter(type=="geopoint")
 # })
 # nolint end
 

@@ -3,12 +3,12 @@ test_that("split_geotrace works with GeoJSON", {
   data("geo_gj_raw")
 
   # Find variable names of geotraces
-  geo_fields <- geo_fs %>%
-    dplyr::filter(type == "geotrace") %>%
+  geo_fields <- geo_fs |>
+    dplyr::filter(type == "geotrace") |>
     magrittr::extract2("ruodk_name")
 
   # Rectangle but don't parse submission data (GeoJSON and WKT)
-  geo_gj_rt <- geo_gj_raw %>%
+  geo_gj_rt <- geo_gj_raw |>
     odata_submission_rectangle(form_schema = geo_fs)
 
   # GeoJSON data with first geotrace split
@@ -42,15 +42,15 @@ test_that("split_geotrace works with GeoJSON", {
   )
 
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_lon_gt) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_lon_gt) |> is.numeric(),
     label = "split_geotrace casts extracted GeoJSON longitude to numeric"
   )
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_lat_gt) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_lat_gt) |> is.numeric(),
     label = "split_geotrace casts extracted GeoJSON latitude to numeric"
   )
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_alt_gt) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_alt_gt) |> is.numeric(),
     label = "split_geotrace casts extracted GeoJSON altitude to numeric"
   )
 })
@@ -60,12 +60,12 @@ test_that("split_geotrace works with WKT", {
   data("geo_wkt_raw")
 
   # Find variable names of geotraces
-  geo_fields <- geo_fs %>%
-    dplyr::filter(type == "geotrace") %>%
+  geo_fields <- geo_fs |>
+    dplyr::filter(type == "geotrace") |>
     magrittr::extract2("ruodk_name")
 
   # Rectangle but don't parse submission data (GeoJSON and WKT)
-  geo_wkt_rt <- geo_wkt_raw %>%
+  geo_wkt_rt <- geo_wkt_raw |>
     odata_submission_rectangle(form_schema = geo_fs)
 
   # GeoJSON data with first geotrace split
@@ -99,15 +99,15 @@ test_that("split_geotrace works with WKT", {
   )
 
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_lon) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_lon) |> is.numeric(),
     label = "split_geotrace casts extracted WKT longitude to numeric"
   )
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_lat) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_lat) |> is.numeric(),
     label = "split_geotrace casts extracted WKT latitude to numeric"
   )
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_alt) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_alt) |> is.numeric(),
     label = "split_geotrace casts extracted WKT altitude to numeric"
   )
 })
@@ -122,7 +122,7 @@ test_that("split_geotrace works with ODK Linestrings", {
   # ODK Central v0.7 and lower ignore the WKT argument for geotrace and geoshape
   # nolint start
   # ruODK::odata_submission_get(wkt = TRUE, parse = TRUE)
-  # ruODK::odata_submission_get(wkt = FALSE, parse = FALSE) %>%
+  # ruODK::odata_submission_get(wkt = FALSE, parse = FALSE) |>
   # ruODK::odata_submission_rectangle()
   # First three points shown with truncated decimal places
   # nolint end
@@ -152,9 +152,9 @@ test_that("split_geotrace works with ODK Linestrings", {
 #   bad_coord <- "undefined NaN"
 #   # Parsed, rectangled, WKT, geofields handled: geo_wkt
 #
-#   geo_fields <- geo_fs %>%
-#     # dplyr::filter(type %in% c("geopoint", "geotrace", "geoshape")) %>%
-#     dplyr::filter(type == "geotrace") %>%
+#   geo_fields <- geo_fs |>
+#     # dplyr::filter(type %in% c("geopoint", "geotrace", "geoshape")) |>
+#     dplyr::filter(type == "geotrace") |>
 #     magrittr::extract2("ruodk_name")
 #
 #   for (i in seq_len(length(geo_fields))) {
@@ -167,5 +167,34 @@ test_that("split_geotrace works with ODK Linestrings", {
 #   }
 # })
 # nolint end
+
+test_that("split_geotrace matches the first WKT point (seeded)", {
+  set.seed(12)
+  n <- 20
+  x1 <- round(stats::runif(n, -180, 180), 3)
+  y1 <- round(stats::runif(n, -90, 90), 3)
+  z1 <- round(stats::runif(n, 0, 1000), 2)
+  x2 <- round(stats::runif(n, -180, 180), 3)
+  y2 <- round(stats::runif(n, -90, 90), 3)
+  z2 <- round(stats::runif(n, 0, 1000), 2)
+  wkt <- sprintf(
+    "LINESTRING (%.3f %.3f %.2f, %.3f %.3f %.2f)",
+    x1,
+    y1,
+    z1,
+    x2,
+    y2,
+    z2
+  )
+  df <- tibble::tibble(id = seq_len(n), tr = wkt)
+  copy <- df
+
+  out <- split_geotrace(df, "tr", wkt = TRUE, odkc_version = "2023.5.1")
+  testthat::expect_equal(nrow(out), n)
+  testthat::expect_equal(out$tr_longitude, x1)
+  testthat::expect_equal(out$tr_latitude, y1)
+  testthat::expect_equal(out$tr_altitude, z1)
+  testthat::expect_identical(df, copy)
+})
 
 # usethis::use_r("split_geotrace")  # nolint
