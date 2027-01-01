@@ -57,13 +57,13 @@ test_that("predict_ruodk_name cleans nested paths and names", {
 #   testthat::expect_true("encounter_start_datetime" %in% fs$name)
 #   testthat::expect_true("quadrat_photo" %in% fs$name)
 #   # # Attachments
-#   # fsp %>% dplyr::filter(type=="binary")
+#   # fsp |> dplyr::filter(type=="binary")
 #   #
 #   # # dateYime
-#   # fsp %>% dplyr::filter(type=="dateTime")
+#   # fsp |> dplyr::filter(type=="dateTime")
 #   #
 #   # # Point location
-#   # fsp %>% dplyr::filter(type=="geopoint")
+#   # fsp |> dplyr::filter(type=="geopoint")
 # })
 # nolint end
 

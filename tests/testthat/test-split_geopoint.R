@@ -7,7 +7,7 @@ test_that("split_geopoint works with integer coordinates", {
       "POINT (114 -31 23)"
     )
   )
-  df_split <- df %>% split_geopoint("loc", wkt = TRUE)
+  df_split <- df |> split_geopoint("loc", wkt = TRUE)
   testthat::expect_equal(
     names(df_split),
     c("stuff", "loc", "loc_longitude", "loc_latitude", "loc_altitude")
@@ -27,7 +27,7 @@ test_that("split_geopoint works with numeric coordinates", {
       "POINT (114.00 -31.56 23.56)"
     )
   )
-  df_split <- df %>% split_geopoint("loc", wkt = TRUE)
+  df_split <- df |> split_geopoint("loc", wkt = TRUE)
   testthat::expect_equal(
     names(df_split),
     c("stuff", "loc", "loc_longitude", "loc_latitude", "loc_altitude")
@@ -43,12 +43,12 @@ test_that("split_geopoint works with GeoJSON", {
   data("geo_gj_raw")
 
   # Find variable names of geopoints
-  geo_fields <- geo_fs %>%
-    dplyr::filter(type == "geopoint") %>%
+  geo_fields <- geo_fs |>
+    dplyr::filter(type == "geopoint") |>
     magrittr::extract2("ruodk_name")
 
   # Rectangle but don't parse submission data (GeoJSON and WKT)
-  geo_gj_rt <- geo_gj_raw %>%
+  geo_gj_rt <- geo_gj_raw |>
     odata_submission_rectangle(form_schema = geo_fs)
 
   # GeoJSON data with first geotrace split
@@ -77,15 +77,15 @@ test_that("split_geopoint works with GeoJSON", {
   )
 
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_lon) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_lon) |> is.numeric(),
     label = "split_geopoint casts extracted GeoJSON longitude to numeric"
   )
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_lat) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_lat) |> is.numeric(),
     label = "split_geopoint casts extracted GeoJSON latitude to numeric"
   )
   expect_true(
-    gj_first_gt %>% magrittr::extract2(geofield_alt) %>% is.numeric(),
+    gj_first_gt |> magrittr::extract2(geofield_alt) |> is.numeric(),
     label = "split_geopoint casts extracted GeoJSON altitude to numeric"
   )
 })
@@ -95,12 +95,12 @@ test_that("split_geopoint works with WKT", {
   data("geo_wkt_raw")
 
   # Find variable names of geopoints
-  geo_fields <- geo_fs %>%
-    dplyr::filter(type == "geopoint") %>%
+  geo_fields <- geo_fs |>
+    dplyr::filter(type == "geopoint") |>
     magrittr::extract2("ruodk_name")
 
   # Rectangle but don't parse submission data (GeoJSON and WKT)
-  geo_wkt_rt <- geo_wkt_raw %>%
+  geo_wkt_rt <- geo_wkt_raw |>
     odata_submission_rectangle(form_schema = geo_fs)
 
   # GeoJSON data with first geopoint split
@@ -129,15 +129,15 @@ test_that("split_geopoint works with WKT", {
   )
 
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_lon) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_lon) |> is.numeric(),
     label = "split_geopoint casts extracted WKT longitude to numeric"
   )
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_lat) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_lat) |> is.numeric(),
     label = "split_geopoint casts extracted WKT latitude to numeric"
   )
   expect_true(
-    wkt_first_gt %>% magrittr::extract2(geofield_alt) %>% is.numeric(),
+    wkt_first_gt |> magrittr::extract2(geofield_alt) |> is.numeric(),
     label = "split_geopoint casts extracted WKT altitude to numeric"
   )
 })

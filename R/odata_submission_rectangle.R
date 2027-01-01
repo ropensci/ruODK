@@ -47,8 +47,8 @@ unnest_all <- function(
   verbose = get_ru_verbose()
 ) {
   if (!is.null(form_schema)) {
-    geofield_names <- form_schema %>%
-      dplyr::filter(type %in% c("geopoint", "geotrace", "geoshape")) %>%
+    geofield_names <- form_schema |>
+      dplyr::filter(type %in% c("geopoint", "geotrace", "geoshape")) |>
       magrittr::extract2("ruodk_name")
 
     if (length(geofield_names) == 0) {
@@ -56,8 +56,8 @@ unnest_all <- function(
     } else {
       keep_nested <- paste("value_", geofield_names, sep = "")
       x <- paste(keep_nested, collapse = ", ") # nolint
-      "Not unnesting geo fields: {x}" %>%
-        glue::glue() %>%
+      "Not unnesting geo fields: {x}" |>
+        glue::glue() |>
         ru_msg_info(verbose = verbose)
     }
   } else {
@@ -66,19 +66,19 @@ unnest_all <- function(
 
   cols_to_unnest <- setdiff(listcol_names(nested_tbl), keep_nested)
   x <- paste(cols_to_unnest, collapse = ", ")
-  "Unnesting: {x}" %>%
-    glue::glue() %>%
+  "Unnesting: {x}" |>
+    glue::glue() |>
     ru_msg_info(verbose = verbose)
 
   for (colname in cols_to_unnest) {
     if (!(colname %in% names(nested_tbl))) {
       # nolint start
       # # Diagnostic message
-      # "Skipping renamed column \"{colname}\"" %>% glue::glue %>% ru_msg_info()
+      # "Skipping renamed column \"{colname}\"" |> glue::glue |> ru_msg_info()
       # nolint end
     } else {
-      " Unnesting column \"{colname}\"\n" %>%
-        glue::glue() %>%
+      " Unnesting column \"{colname}\"\n" |>
+        glue::glue() |>
         ru_msg_info(verbose = verbose)
 
       # If any list elements are unnamed and names_sep=NULL, set safe params
@@ -107,8 +107,8 @@ unnest_all <- function(
   cols_to_unnest <- setdiff(listcol_names(nested_tbl), keep_nested)
   if (length(cols_to_unnest) > 0) {
     x <- paste(cols_to_unnest, collapse = ", ")
-    "Unnesting more list cols: {x}" %>%
-      glue::glue() %>%
+    "Unnesting more list cols: {x}" |>
+      glue::glue() |>
       ru_msg_info(verbose = verbose)
 
     nested_tbl <- unnest_all(
@@ -169,28 +169,25 @@ odata_submission_rectangle <- function(
   clean_names = TRUE,
   verbose = get_ru_verbose()
 ) {
-  data %>%
-    {
-      # nolint
-      suppressMessages(tibble::as_tibble(data, .name_repair = names_repair))
-    } %>%
+  rectangled <- suppressMessages(
+    tibble::as_tibble(data, .name_repair = names_repair)
+  ) |>
     unnest_all(
       names_repair = names_repair,
       names_sep = names_sep,
       form_schema = form_schema,
       verbose = verbose
-    ) %>%
-    {
-      if (clean_names == TRUE) {
-        janitor::clean_names(.)
-      } else {
-        .
-      }
-    } %>%
-    dplyr::rename_at(
-      dplyr::vars(dplyr::starts_with("value_")),
-      ~ stringr::str_remove(., "value_")
     )
+
+  if (clean_names == TRUE) {
+    rectangled <- janitor::clean_names(rectangled)
+  }
+
+  dplyr::rename_at(
+    rectangled,
+    dplyr::vars(dplyr::starts_with("value_")),
+    ~ stringr::str_remove(., "value_")
+  )
 }
 
 # usethis::use_test("odata_submission_rectangle") # nolint

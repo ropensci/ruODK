@@ -11,18 +11,18 @@ test_that("drop_null_coords works on data with empty last coords ", {
 
   len_coords <- length(geo_gj88$path_location_path_gps[[1]]$coordinates)
 
-  length(geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]]) %>%
+  length(geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]]) |>
     testthat::expect_equal(2)
 
-  geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]][[1]] %>%
+  geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]][[1]] |>
     testthat::expect_null()
 
-  geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]][[2]] %>%
+  geo_gj88$path_location_path_gps[[1]]$coordinates[[len_coords]][[2]] |>
     testthat::expect_null()
 
-  geo_gj_repaired <- geo_gj88 %>%
+  geo_gj_repaired <- geo_gj88 |>
     dplyr::mutate(
-      path_location_path_gps = path_location_path_gps %>%
+      path_location_path_gps = path_location_path_gps |>
         purrr::map(drop_null_coords)
     )
 
@@ -37,9 +37,9 @@ test_that("drop_null_coords works on data without empty last coords ", {
 
   len_coords <- length(geo_gj$path_location_path_gps[[1]]$coordinates)
 
-  geo_gj_repaired <- geo_gj %>%
+  geo_gj_repaired <- geo_gj |>
     dplyr::mutate(
-      path_location_path_gps = path_location_path_gps %>%
+      path_location_path_gps = path_location_path_gps |>
         purrr::map(drop_null_coords)
     )
 
