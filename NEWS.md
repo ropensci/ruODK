@@ -1,5 +1,7 @@
 # ruODK (development version)
 
+* `form_schema()` now honours its `verbose` argument for the warning about a
+  draft without any fields.
 * `entitylist_update()` gains `convert` to approve pending Submissions when
   setting `approval_required = FALSE`. ODK Central 2026.4 answers HTTP 400 code
   400.29 instead of disabling approval while Submissions are pending.

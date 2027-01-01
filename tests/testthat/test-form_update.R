@@ -38,6 +38,7 @@ test_that("form_update changes a Form's state", {
 })
 
 test_that("form_update rejects a missing or invalid state", {
+  local_offline_settings()
   testthat::expect_error(
     form_update(fid = "some_form", url = "", un = "user", pw = "password"),
     "Missing ODK Central"

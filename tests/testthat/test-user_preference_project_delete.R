@@ -1,4 +1,5 @@
 test_that("user_preference_project_delete rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     user_preference_project_delete(
       name = "",

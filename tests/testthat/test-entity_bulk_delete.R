@@ -60,6 +60,7 @@ test_that("entity_bulk_delete and entity_bulk_restore round-trip", {
 })
 
 test_that("entity_bulk_delete rejects missing UUIDs", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

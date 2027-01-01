@@ -47,6 +47,7 @@ test_that("submission_draft_attachment_upload fills the slot", {
 })
 
 test_that("submission_draft_attachment_upload rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

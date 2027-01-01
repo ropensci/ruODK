@@ -38,6 +38,7 @@ test_that("public_link_detail shows one Link", {
 })
 
 test_that("public_link_detail rejects a missing link id", {
+  local_offline_settings()
   testthat::expect_error(
     public_link_detail(
       fid = "f",

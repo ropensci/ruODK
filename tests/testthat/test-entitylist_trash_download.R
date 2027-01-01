@@ -35,6 +35,7 @@ test_that("entitylist_trash_download exports a deleted Entity List", {
 })
 
 test_that("entitylist_trash_download rejects a missing Dataset ID", {
+  local_offline_settings()
   testthat::expect_error(
     entitylist_trash_download(
       dataset_id = NA,

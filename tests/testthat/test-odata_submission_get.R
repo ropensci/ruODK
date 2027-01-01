@@ -1,5 +1,3 @@
-context("test-odata_submission_get.R")
-
 test_that("odata_submission_get ignores unresolvable versions", {
   skip_if(
     Sys.getenv("ODKC_TEST_URL") == "",
@@ -29,7 +27,7 @@ test_that("odata_submission_get ignores unresolvable versions", {
     verbose = FALSE
   )
 
-  testthat::expect_equal(t |> fs::dir_ls(), character(0))
+  testthat::expect_length(t |> fs::dir_ls(), 0)
   testthat::expect_true(nrow(fresh_raw) >= 1)
 })
 
@@ -57,7 +55,7 @@ test_that("odata_submission_get skips download", {
   )
 
   # There should be no files in the download dir
-  testthat::expect_equal(t |> fs::dir_ls(), character(0))
+  testthat::expect_length(t |> fs::dir_ls(), 0)
 })
 
 test_that("odata_submission_get works with one known dataset", {

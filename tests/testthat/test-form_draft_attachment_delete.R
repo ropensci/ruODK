@@ -41,6 +41,7 @@ test_that("form_draft_attachment_delete clears uploaded bytes", {
 })
 
 test_that("form_draft_attachment_delete rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     form_draft_attachment_delete(
       fid = "f",

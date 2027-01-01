@@ -53,6 +53,7 @@ test_that("entitylist_create creates an Entity List", {
 })
 
 test_that("entitylist_create rejects a missing or invalid name", {
+  local_offline_settings()
   # Dummy credentials: validation runs before any request is sent.
   url <- "http://localhost"
   un <- "user"

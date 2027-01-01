@@ -50,6 +50,7 @@ test_that("entity_geojson returns the Entity geometry", {
 })
 
 test_that("entity_geojson rejects a missing Entity UUID", {
+  local_offline_settings()
   testthat::expect_error(
     entity_geojson(
       did = "trees",

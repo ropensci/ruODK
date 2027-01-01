@@ -32,6 +32,7 @@ test_that("form_version_xlsx fails for XML-created versions", {
 })
 
 test_that("form_version_xlsx downloads to dest", {
+  local_offline_settings()
   fake_download <- function(...) {
     args <- list(...)
     if (!is.null(args$dest)) {
@@ -66,6 +67,7 @@ test_that("form_version_xlsx downloads to dest", {
 })
 
 test_that("form_version_xlsx rejects a missing version", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

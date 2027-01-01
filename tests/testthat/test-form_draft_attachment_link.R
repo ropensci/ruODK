@@ -64,6 +64,7 @@ test_that("form_draft_attachment_link links and unlinks a Dataset", {
 })
 
 test_that("form_draft_attachment_link rejects invalid input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

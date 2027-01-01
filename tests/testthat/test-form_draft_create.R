@@ -82,6 +82,7 @@ test_that("form_draft_create copies the published definition", {
 })
 
 test_that("form_draft_create rejects xml and file together", {
+  local_offline_settings()
   testthat::expect_error(
     form_draft_create(
       fid = "f",

@@ -57,6 +57,7 @@ test_that("public_link_create creates a Link", {
 })
 
 test_that("public_link_create rejects missing or invalid input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

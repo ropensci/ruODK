@@ -18,6 +18,10 @@ test_that("form_schema v8 returns a tibble and ignores flatten and parse", {
 })
 
 test_that("form_schema works with unpublished draft forms", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   testthat::expect_message(
     form_schema(
       pid = get_test_pid(),
@@ -166,6 +170,7 @@ test_that("form_schema reads fields of a published version", {
 })
 
 test_that("form_schema falls back to drafts for empty schemas", {
+  local_offline_settings()
   empty_fields <- function(...) {
     httr2::response(
       200,
@@ -183,7 +188,8 @@ test_that("form_schema falls back to drafts for empty schemas", {
       draft = TRUE,
       url = "http://example.com",
       un = "u",
-      pw = "p"
+      pw = "p",
+      verbose = TRUE
     ),
     "draft without any fields"
   )
@@ -196,7 +202,8 @@ test_that("form_schema falls back to drafts for empty schemas", {
       fid = "unpublished-draft",
       url = "http://example.com",
       un = "u",
-      pw = "p"
+      pw = "p",
+      verbose = TRUE
     ),
     "draft without any fields"
   )

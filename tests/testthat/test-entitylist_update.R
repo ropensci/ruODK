@@ -1,4 +1,8 @@
 test_that("entitylist_update works", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   ru_setup(
     pid = get_test_pid(),
     url = get_test_url(),

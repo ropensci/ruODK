@@ -1,4 +1,5 @@
 test_that("entity_bulk_restore rejects missing UUIDs", {
+  local_offline_settings()
   testthat::expect_error(
     entity_bulk_restore(
       did = "trees",

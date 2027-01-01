@@ -48,6 +48,7 @@ test_that("attachment_upload fills an expected file slot", {
 })
 
 test_that("attachment_upload rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

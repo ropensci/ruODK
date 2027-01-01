@@ -26,7 +26,7 @@ test_that("form_version_list lists published versions", {
   )
 
   form_draft_create(fid = fid, xml = ru_test_form_xml(fid, version = "2"))
-  form_draft_publish(fid = fid)
+  publish_draft_retry(fid = fid)
 
   vl <- form_version_list(fid = fid)
   testthat::expect_equal(class(vl), c("tbl_df", "tbl", "data.frame"))

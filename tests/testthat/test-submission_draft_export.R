@@ -37,6 +37,7 @@ test_that("submission_draft_export downloads the ZIP", {
 })
 
 test_that("submission_draft_export rejects a missing dest", {
+  local_offline_settings()
   testthat::expect_error(
     submission_draft_export(
       fid = "f",

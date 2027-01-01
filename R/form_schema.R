@@ -263,7 +263,10 @@ form_schema <- function(
     if (nrow(fs) == 0) {
       # Recursion stop
       if (draft == TRUE) {
-        ru_msg_warn("This form is a draft without any fields.")
+        ru_msg_warn(
+          "This form is a draft without any fields.",
+          verbose = verbose
+        )
         return(NULL)
       }
 

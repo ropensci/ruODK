@@ -44,6 +44,7 @@ test_that("project_create returns a one-row tibble of project metadata", {
 })
 
 test_that("project_create rejects a missing or empty name", {
+  local_offline_settings()
   testthat::expect_error(
     project_create(
       "",

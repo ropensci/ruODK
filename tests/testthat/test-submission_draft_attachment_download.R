@@ -50,6 +50,7 @@ test_that("submission_draft_attachment_download returns bytes", {
 })
 
 test_that("submission_draft_attachment_download rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     submission_draft_attachment_download(
       iid = "uuid:1",

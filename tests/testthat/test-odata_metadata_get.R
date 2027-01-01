@@ -1,5 +1,3 @@
-context("test-odata_metadata_get.R")
-
 test_that("odata_metadata_get works", {
   skip_if(
     Sys.getenv("ODKC_TEST_URL") == "",

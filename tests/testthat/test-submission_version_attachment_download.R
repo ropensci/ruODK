@@ -46,6 +46,7 @@ test_that("submission_version_attachment_download returns version bytes", {
 })
 
 test_that("submission_version_attachment_download rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

@@ -61,6 +61,7 @@ test_that("submission_update replaces Submission data", {
 })
 
 test_that("submission_update rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

@@ -35,6 +35,7 @@ test_that("public_link_delete removes a Link", {
 })
 
 test_that("public_link_delete rejects a missing link id", {
+  local_offline_settings()
   testthat::expect_error(
     public_link_delete(
       fid = "f",

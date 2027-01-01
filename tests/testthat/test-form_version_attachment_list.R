@@ -31,6 +31,7 @@ test_that("form_version_attachment_list lists version files", {
 })
 
 test_that("form_version_attachment_list rejects a missing version", {
+  local_offline_settings()
   testthat::expect_error(
     form_version_attachment_list(
       fid = "f",

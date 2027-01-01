@@ -12,10 +12,7 @@ test_that("submission_version_detail shows one version", {
     odkc_version = get_test_odkc_version()
   )
 
-  fid <- glue::glue(
-    "ruodk_verd_{format(Sys.time(), '%Y%m%d%H%M%S')}"
-  ) |>
-    as.character()
+  fid <- unique_test_id("ruodk_verd")
   form_create(
     xml = ru_test_form_xml(fid),
     publish = TRUE
@@ -41,6 +38,7 @@ test_that("submission_version_detail shows one version", {
 })
 
 test_that("submission_version_detail rejects a missing vid", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

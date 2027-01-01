@@ -143,6 +143,10 @@ test_that("entitylist_download errors if did is missing", {
 })
 
 test_that("entitylist_download warns if odkc_version too low", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   tempd <- withr::local_tempdir()
 
   ru_setup(

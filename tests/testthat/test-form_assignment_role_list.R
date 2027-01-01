@@ -61,6 +61,7 @@ test_that("form_assignment_role_list is version gated", {
 })
 
 test_that("form_assignment_role_list rejects a missing role", {
+  local_offline_settings()
   testthat::expect_error(
     form_assignment_role_list(
       role_id = NA,

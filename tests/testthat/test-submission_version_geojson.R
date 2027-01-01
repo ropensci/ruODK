@@ -37,6 +37,7 @@ test_that("submission_version_geojson returns version geodata", {
 })
 
 test_that("submission_version_geojson rejects a missing vid", {
+  local_offline_settings()
   testthat::expect_error(
     submission_version_geojson(
       iid = "uuid:1",

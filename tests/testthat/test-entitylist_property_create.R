@@ -50,6 +50,7 @@ test_that("entitylist_property_create adds a Property", {
 })
 
 test_that("entitylist_property_create rejects a missing or empty property", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

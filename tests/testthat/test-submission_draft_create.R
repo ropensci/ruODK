@@ -38,6 +38,7 @@ test_that("submission_draft_create creates a Draft Submission", {
 })
 
 test_that("submission_draft_create rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"
