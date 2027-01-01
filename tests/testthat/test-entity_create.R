@@ -1,4 +1,8 @@
 test_that("entity_create creates single entities", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   ru_setup(
     pid = get_test_pid(),
     url = get_test_url(),
@@ -56,6 +60,10 @@ test_that("entity_create creates single entities", {
 })
 
 test_that("entity_create accepts an explicit uuid", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   ru_setup(
     pid = get_test_pid(),
     url = get_test_url(),
@@ -86,6 +94,10 @@ test_that("entity_create accepts an explicit uuid", {
 })
 
 test_that("entity_create creates multiple entities", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   ru_setup(
     pid = get_test_pid(),
     url = get_test_url(),
@@ -134,6 +146,10 @@ test_that("entity_create creates multiple entities", {
 })
 
 test_that("entity_create input gatechecks", {
+  skip_if(
+    Sys.getenv("ODKC_TEST_URL") == "",
+    message = "Test server not configured"
+  )
   ru_setup(
     pid = get_test_pid(),
     url = get_test_url(),

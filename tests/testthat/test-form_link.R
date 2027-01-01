@@ -32,6 +32,11 @@ test_that("form_link finds a Form by Link ID", {
 })
 
 test_that("form_link rejects a missing Link ID", {
+  local_offline_settings()
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) httr2::response(404, body = charToRaw("{}"))
+  )
+
   testthat::expect_error(
     form_link(url = "http://localhost", un = "user", pw = "password"),
     "single non-empty"

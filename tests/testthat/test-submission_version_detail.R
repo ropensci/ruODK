@@ -41,6 +41,7 @@ test_that("submission_version_detail shows one version", {
 })
 
 test_that("submission_version_detail rejects a missing vid", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

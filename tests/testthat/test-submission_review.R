@@ -42,6 +42,7 @@ test_that("submission_review sets the review state", {
 })
 
 test_that("submission_review rejects a missing or invalid review state", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

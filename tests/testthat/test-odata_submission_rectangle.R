@@ -1,5 +1,3 @@
-context("test-odata_submission_rectangle.R")
-
 test_that("odata_submission_rectangle works", {
   data("fq_raw")
   data_parsed <- odata_submission_rectangle(fq_raw, verbose = TRUE)

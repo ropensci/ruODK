@@ -38,6 +38,7 @@ test_that("form_draft_attachment_download returns uploaded bytes", {
 })
 
 test_that("form_draft_attachment_download rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     form_draft_attachment_download(
       fid = "f",

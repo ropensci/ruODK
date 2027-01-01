@@ -21,6 +21,7 @@ test_that("entity_creators lists creating Actors", {
 })
 
 test_that("entity_creators rejects a missing Entity List name", {
+  local_offline_settings()
   testthat::expect_error(
     entity_creators(
       did = "",

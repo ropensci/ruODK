@@ -40,6 +40,7 @@ test_that("submission_comment_create posts a comment", {
 })
 
 test_that("submission_comment_create rejects a missing or empty body", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

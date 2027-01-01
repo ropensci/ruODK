@@ -37,6 +37,7 @@ test_that("entity_restore restores a deleted Entity", {
 })
 
 test_that("entity_restore rejects a missing Entity UUID", {
+  local_offline_settings()
   testthat::expect_error(
     entity_restore(
       did = "trees",

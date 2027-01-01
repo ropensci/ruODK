@@ -30,6 +30,7 @@ test_that("entitylist_delete soft-deletes an Entity List", {
 })
 
 test_that("entitylist_delete rejects a missing Entity List name", {
+  local_offline_settings()
   testthat::expect_error(
     entitylist_delete(
       did = "",

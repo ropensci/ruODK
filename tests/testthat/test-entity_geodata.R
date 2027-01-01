@@ -20,6 +20,7 @@ test_that("entity_geodata returns a GeoJSON FeatureCollection", {
 })
 
 test_that("entity_geodata rejects a missing Entity List name", {
+  local_offline_settings()
   testthat::expect_error(
     entity_geodata(
       did = "",

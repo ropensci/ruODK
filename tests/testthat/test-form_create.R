@@ -103,6 +103,7 @@ test_that("form_create uploads a new Form from an XML file", {
 })
 
 test_that("form_create rejects missing or ambiguous input", {
+  local_offline_settings()
   # Dummy credentials: validation runs before any request is sent.
   url <- "http://localhost"
   un <- "user"

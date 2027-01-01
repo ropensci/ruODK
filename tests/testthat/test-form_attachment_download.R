@@ -75,6 +75,7 @@ test_that("form_attachment_download downloads published bytes", {
 })
 
 test_that("form_attachment_download rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

@@ -33,6 +33,7 @@ test_that("form_version_xml returns the version definition", {
 })
 
 test_that("form_version_xml rejects a missing version", {
+  local_offline_settings()
   testthat::expect_error(
     form_version_xml(
       fid = "f",

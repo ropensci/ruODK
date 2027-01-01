@@ -1,5 +1,3 @@
-context("test-odata_submission_get.R")
-
 test_that("odata_submission_get ignores unresolvable versions", {
   skip_if(
     Sys.getenv("ODKC_TEST_URL") == "",

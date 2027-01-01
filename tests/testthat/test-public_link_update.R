@@ -1,4 +1,5 @@
 test_that("public_link_update validates properties", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

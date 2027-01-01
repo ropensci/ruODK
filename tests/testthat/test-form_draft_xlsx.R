@@ -38,6 +38,7 @@ test_that("form_draft_xlsx fails for Drafts without spreadsheet source", {
 })
 
 test_that("form_draft_xlsx rejects a missing dest", {
+  local_offline_settings()
   testthat::expect_error(
     form_draft_xlsx(
       fid = "f",
@@ -51,6 +52,7 @@ test_that("form_draft_xlsx rejects a missing dest", {
 })
 
 test_that("form_draft_xlsx downloads to dest", {
+  local_offline_settings()
   fake_download <- function(...) {
     args <- list(...)
     if (!is.null(args$dest)) {

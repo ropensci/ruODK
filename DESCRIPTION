@@ -92,6 +92,7 @@ Remotes:
     r-spatial/mapview
 Encoding: UTF-8
 Language: en-AU
+Config/testthat/edition: 3
 LazyData: true
 Roxygen: list(markdown = TRUE)
 X-schema.org-applicationCategory: Data Access

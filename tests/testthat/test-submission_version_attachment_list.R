@@ -54,6 +54,7 @@ test_that("submission_version_attachment_list lists version slots", {
 })
 
 test_that("submission_version_attachment_list rejects a missing vid", {
+  local_offline_settings()
   testthat::expect_error(
     submission_version_attachment_list(
       iid = "uuid:1",

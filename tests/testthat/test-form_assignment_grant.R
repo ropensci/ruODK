@@ -57,6 +57,7 @@ test_that("form_assignment grant/revoke roundtrip works", {
 })
 
 test_that("form_assignment functions reject missing IDs", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

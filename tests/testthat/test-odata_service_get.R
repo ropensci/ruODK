@@ -1,5 +1,3 @@
-context("test-odata_service_get.R")
-
 test_that("odata_service_get works", {
   skip_if(
     Sys.getenv("ODKC_TEST_URL") == "",

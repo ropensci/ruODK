@@ -37,6 +37,7 @@ test_that("form_xlsx fails for Forms without spreadsheet source", {
 })
 
 test_that("form_xlsx downloads to dest", {
+  local_offline_settings()
   fake_download <- function(...) {
     args <- list(...)
     if (!is.null(args$dest)) {
@@ -70,6 +71,7 @@ test_that("form_xlsx downloads to dest", {
 })
 
 test_that("form_xlsx rejects a missing dest", {
+  local_offline_settings()
   testthat::expect_error(
     form_xlsx(
       fid = "f",

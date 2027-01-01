@@ -48,6 +48,7 @@ test_that("submission_version_attachment_delete clears version bytes", {
 })
 
 test_that("submission_version_attachment_delete rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     submission_version_attachment_delete(
       iid = "uuid:1",

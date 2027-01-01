@@ -53,6 +53,7 @@ test_that("submission_edit edits a field and comments", {
 })
 
 test_that("submission_edit rejects bad input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

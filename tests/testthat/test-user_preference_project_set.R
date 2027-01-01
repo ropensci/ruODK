@@ -23,6 +23,7 @@ test_that("project preferences round-trip", {
 })
 
 test_that("user_preference_project_set rejects missing input", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"

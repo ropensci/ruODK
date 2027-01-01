@@ -36,6 +36,7 @@ test_that("form_draft_publish makes the Draft the active definition", {
 })
 
 test_that("form_draft_publish rejects an empty version", {
+  local_offline_settings()
   testthat::expect_error(
     form_draft_publish(
       fid = "f",

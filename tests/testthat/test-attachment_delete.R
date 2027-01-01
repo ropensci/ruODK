@@ -47,6 +47,7 @@ test_that("attachment_delete clears uploaded bytes but keeps the slot", {
 })
 
 test_that("attachment_delete rejects missing input", {
+  local_offline_settings()
   testthat::expect_error(
     attachment_delete(
       iid = "uuid:1",

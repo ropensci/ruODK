@@ -32,6 +32,7 @@ test_that("form_version_detail shows one published version", {
 })
 
 test_that("form_version_detail rejects a missing version", {
+  local_offline_settings()
   url <- "http://localhost"
   un <- "user"
   pw <- "password"
