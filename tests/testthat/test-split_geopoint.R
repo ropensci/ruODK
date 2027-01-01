@@ -148,4 +148,37 @@ test_that("split_geopoint skips non-character columns with wkt=TRUE", {
   testthat::expect_identical(out, df)
 })
 
+test_that("split_geopoint matches WKT coordinates (seeded)", {
+  set.seed(11)
+  n <- 30
+  lon <- round(stats::runif(n, -180, 180), 3)
+  lat <- round(stats::runif(n, -90, 90), 3)
+  alt <- round(stats::runif(n, 0, 1000), 2)
+  wkt <- sprintf("POINT (%.3f %.3f %.2f)", lon, lat, alt)
+  df <- tibble::tibble(id = seq_len(n), loc = wkt)
+  copy <- df
+
+  out <- split_geopoint(df, "loc", wkt = TRUE)
+  testthat::expect_equal(nrow(out), n)
+  testthat::expect_equal(out$loc, wkt)
+  testthat::expect_equal(out$loc_longitude, lon)
+  testthat::expect_equal(out$loc_latitude, lat)
+  testthat::expect_equal(out$loc_altitude, alt)
+  testthat::expect_identical(df, copy)
+})
+
+test_that("split_geopoint keeps missing WKT as NA columns", {
+  df <- tibble::tibble(
+    id = c("a", "b"),
+    loc = c("POINT (115 -32 20)", NA_character_)
+  )
+  out <- split_geopoint(df, "loc", wkt = TRUE)
+  testthat::expect_equal(nrow(out), 2L)
+  testthat::expect_true(all(is.na(c(
+    out$loc_longitude[[2]],
+    out$loc_latitude[[2]],
+    out$loc_altitude[[2]]
+  ))))
+})
+
 # usethis::use_r("split_geopoint") # nolint

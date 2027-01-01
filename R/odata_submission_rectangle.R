@@ -6,11 +6,12 @@
 #' @keywords internal
 #' @return A vector of list column names
 listcol_names <- function(tbl) {
-  tbl %>%
-    dplyr::summarise_all(class) %>%
-    tidyr::gather(variable, class) %>%
-    dplyr::filter(class == "list") %>%
-    magrittr::extract2("variable")
+  is_list_col <- vapply(
+    tbl,
+    function(col) identical(class(col), "list"),
+    logical(1)
+  )
+  names(tbl)[is_list_col]
 }
 
 #' Recursively unnest_wide all list columns in a tibble.

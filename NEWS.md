@@ -1,5 +1,7 @@
 # ruODK (development version)
 
+* `odata_submission_rectangle()` returns a zero-row tibble for an empty OData
+  response (`value = []`) instead of erroring while listing list columns.
 * `form_schema()` now honours its `verbose` argument for the warning about a
   draft without any fields.
 * `entitylist_update()` gains `convert` to approve pending Submissions when

@@ -15,6 +15,22 @@ test_that("predict_ruodk_name works", {
   )
 })
 
+test_that("predict_ruodk_name cleans nested paths and names", {
+  testthat::expect_equal(
+    predict_ruodk_name("Bar Baz", "Submissions"),
+    "bar_baz"
+  )
+  testthat::expect_equal(
+    predict_ruodk_name("Bar Baz", "Submissions.my group"),
+    "my_group_bar_baz"
+  )
+  testthat::expect_equal(
+    predict_ruodk_name("rock", "Submissions.foo.bar"),
+    "foo_bar_rock"
+  )
+  testthat::expect_equal(predict_ruodk_name("A-B", "Submissions"), "a_b")
+})
+
 # nolint start
 # This test is retired, as the current test server runs at v1.4+
 # test_that("form_schema works with ODK Central v0.8", {

@@ -51,4 +51,39 @@ test_that("drop_null_coords works on data without empty last coords ", {
   testthat::expect_equal(len_coords_repaired, len_coords)
 })
 
+test_that("drop_null_coords drops only a trailing empty coordinate", {
+  clean <- list(coordinates = list(c(1, 2, 3), c(4, 5, 6)))
+  testthat::expect_identical(drop_null_coords(clean), clean)
+
+  trailing <- list(coordinates = list(c(1, 2, 3), list(NULL, NULL)))
+  out <- drop_null_coords(trailing)
+  testthat::expect_length(out$coordinates, 1L)
+  testthat::expect_equal(out$coordinates[[1]], c(1, 2, 3))
+  testthat::expect_length(trailing$coordinates, 2L)
+
+  leading <- list(coordinates = list(list(NULL, NULL), c(1, 2, 3)))
+  testthat::expect_identical(drop_null_coords(leading), leading)
+})
+
+test_that("drop_null_coords matches the documented rule (seeded)", {
+  set.seed(42)
+  for (i in 1:30) {
+    n <- sample(1:5, 1)
+    coords <- lapply(seq_len(n), function(k) {
+      round(stats::runif(3, -180, 180), 4)
+    })
+    has_empty <- sample(c(TRUE, FALSE), 1)
+    if (has_empty) {
+      coords <- c(coords, list(list(NULL, NULL)))
+    }
+    geo <- list(coordinates = coords)
+    copy <- geo
+
+    out <- drop_null_coords(geo)
+    testthat::expect_length(out$coordinates, n)
+    testthat::expect_identical(out$coordinates[[1]], coords[[1]])
+    testthat::expect_identical(geo, copy)
+  }
+})
+
 # usethis::use_r("drop_null_coords")  # nolint

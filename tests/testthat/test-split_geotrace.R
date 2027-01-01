@@ -168,4 +168,33 @@ test_that("split_geotrace works with ODK Linestrings", {
 # })
 # nolint end
 
+test_that("split_geotrace matches the first WKT point (seeded)", {
+  set.seed(12)
+  n <- 20
+  x1 <- round(stats::runif(n, -180, 180), 3)
+  y1 <- round(stats::runif(n, -90, 90), 3)
+  z1 <- round(stats::runif(n, 0, 1000), 2)
+  x2 <- round(stats::runif(n, -180, 180), 3)
+  y2 <- round(stats::runif(n, -90, 90), 3)
+  z2 <- round(stats::runif(n, 0, 1000), 2)
+  wkt <- sprintf(
+    "LINESTRING (%.3f %.3f %.2f, %.3f %.3f %.2f)",
+    x1,
+    y1,
+    z1,
+    x2,
+    y2,
+    z2
+  )
+  df <- tibble::tibble(id = seq_len(n), tr = wkt)
+  copy <- df
+
+  out <- split_geotrace(df, "tr", wkt = TRUE, odkc_version = "2023.5.1")
+  testthat::expect_equal(nrow(out), n)
+  testthat::expect_equal(out$tr_longitude, x1)
+  testthat::expect_equal(out$tr_latitude, y1)
+  testthat::expect_equal(out$tr_altitude, z1)
+  testthat::expect_identical(df, copy)
+})
+
 # usethis::use_r("split_geotrace")  # nolint

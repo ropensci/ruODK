@@ -145,4 +145,36 @@ test_that("split_geoshape works with ODK Linestrings", {
   expect_equal(odk_v7_split$tx_altitude, 10.9)
 })
 
+test_that("split_geoshape matches the first WKT point (seeded)", {
+  set.seed(13)
+  n <- 20
+  x <- round(stats::runif(n, -180, 180), 3)
+  y <- round(stats::runif(n, -90, 90), 3)
+  z <- round(stats::runif(n, 0, 1000), 2)
+  x2 <- round(stats::runif(n, -180, 180), 3)
+  y2 <- round(stats::runif(n, -90, 90), 3)
+  z2 <- round(stats::runif(n, 0, 1000), 2)
+  wkt <- sprintf(
+    "POLYGON ((%.3f %.3f %.2f, %.3f %.3f %.2f, %.3f %.3f %.2f))",
+    x,
+    y,
+    z,
+    x2,
+    y2,
+    z2,
+    x,
+    y,
+    z
+  )
+  df <- tibble::tibble(id = seq_len(n), sh = wkt)
+  copy <- df
+
+  out <- split_geoshape(df, "sh", wkt = TRUE, odkc_version = "2023.5.1")
+  testthat::expect_equal(nrow(out), n)
+  testthat::expect_equal(out$sh_longitude, x)
+  testthat::expect_equal(out$sh_latitude, y)
+  testthat::expect_equal(out$sh_altitude, z)
+  testthat::expect_identical(df, copy)
+})
+
 # usethis::use_r("split_geoshape") # nolint
