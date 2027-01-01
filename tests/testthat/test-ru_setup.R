@@ -458,4 +458,67 @@ testthat::test_that("yell_if_error aborts on error responses", {
   )
 })
 
+test_that("ru_setup rejects an invalid svc without changing settings", {
+  local_offline_settings()
+  vars <- c(
+    "ODKC_PID",
+    "ODKC_FID",
+    "ODKC_URL",
+    "ODKC_TEST_PID",
+    "ODKC_TEST_FID",
+    "ODKC_TEST_URL"
+  )
+  withr::local_envvar(
+    ODKC_PID = "41",
+    ODKC_FID = "keep",
+    ODKC_URL = "http://keep",
+    ODKC_TEST_PID = "42",
+    ODKC_TEST_FID = "keep_test",
+    ODKC_TEST_URL = "http://keep-test"
+  )
+  before <- Sys.getenv(vars)
+
+  testthat::expect_error(
+    ru_setup(svc = "https://example.com"),
+    "OData service URL"
+  )
+  testthat::expect_error(
+    ru_setup(
+      pid = 99,
+      fid = "new",
+      url = "http://new",
+      test_svc = "https://example.com"
+    ),
+    "OData service URL"
+  )
+  testthat::expect_equal(Sys.getenv(vars), before)
+  testthat::expect_error(ru_setup(svc = 1), "single non-empty")
+})
+
+test_that("ru_setup applies svc overrides together", {
+  withr::local_envvar(
+    ODKC_PID = "41",
+    ODKC_FID = "keep",
+    ODKC_URL = "http://keep",
+    ODKC_TEST_PID = "42",
+    ODKC_TEST_FID = "keep_test",
+    ODKC_TEST_URL = "http://keep-test"
+  )
+  ru_setup(
+    svc = "https://example.com/v1/projects/7/forms/demo.svc",
+    pid = 8,
+    test_svc = "https://test.example.com/v1/projects/9/forms/test.svc",
+    test_fid = "override"
+  )
+  testthat::expect_equal(Sys.getenv("ODKC_URL"), "https://example.com")
+  testthat::expect_equal(Sys.getenv("ODKC_PID"), "8")
+  testthat::expect_equal(Sys.getenv("ODKC_FID"), "demo")
+  testthat::expect_equal(
+    Sys.getenv("ODKC_TEST_URL"),
+    "https://test.example.com"
+  )
+  testthat::expect_equal(Sys.getenv("ODKC_TEST_PID"), "9")
+  testthat::expect_equal(Sys.getenv("ODKC_TEST_FID"), "override")
+})
+
 # usethis::use_r("ru_setup") # nolint

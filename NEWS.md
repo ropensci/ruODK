@@ -1,5 +1,12 @@
 # ruODK (development version)
 
+* `ru_setup()` validates OData service URLs and applies environment updates
+  only after all inputs parse, so an invalid `svc` leaves previous settings
+  untouched.
+* `get_one_attachment()` downloads to a temporary file and moves it into place
+  only on success. Failed downloads leave no partial file and return `NA`.
+* `odata_submission_get()` and `odata_entitylist_data_get()` warn when ODK
+  Central returns `@odata.nextLink`, so a truncated page is not silent.
 * `odata_submission_rectangle()` returns a zero-row tibble for an empty OData
   response (`value = []`) instead of erroring while listing list columns.
 * `form_schema()` now honours its `verbose` argument for the warning about a

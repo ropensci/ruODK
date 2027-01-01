@@ -483,4 +483,63 @@ test_that("odata_submission_get warns on fields moved out of groups (#161)", {
   testthat::expect_true(any(grepl(s$val_v2, csv_lines, fixed = TRUE)))
 })
 
+test_that("odata_submission_get warns when a page has @odata.nextLink", {
+  next_link <- "https://example.com/Submissions?$top=1&$skip=1"
+  fake_response <- httr2::response(
+    200,
+    headers = list(`Content-Type` = "application/json"),
+    body = charToRaw(paste0(
+      '{"value":[{"id":"a"}],',
+      '"@odata.nextLink":"',
+      next_link,
+      '"}'
+    ))
+  )
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) fake_response
+  )
+
+  testthat::expect_warning(
+    out <- odata_submission_get(
+      pid = 1,
+      fid = "f",
+      url = "http://example.com",
+      un = "u",
+      pw = "p",
+      odkc_version = "2023.5.1",
+      top = 1,
+      parse = FALSE,
+      verbose = FALSE
+    ),
+    "nextLink"
+  )
+  testthat::expect_equal(out[["@odata.nextLink"]], next_link)
+})
+
+test_that("odata_submission_get does not warn without @odata.nextLink", {
+  fake_response <- httr2::response(
+    200,
+    headers = list(`Content-Type` = "application/json"),
+    body = charToRaw('{"value":[{"id":"a"}]}')
+  )
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) fake_response
+  )
+
+  testthat::expect_no_warning(
+    out <- odata_submission_get(
+      pid = 1,
+      fid = "f",
+      url = "http://example.com",
+      un = "u",
+      pw = "p",
+      odkc_version = "2023.5.1",
+      top = 1,
+      parse = FALSE,
+      verbose = FALSE
+    )
+  )
+  testthat::expect_null(out[["@odata.nextLink"]])
+})
+
 # usethis::use_r("odata_submission_get") # nolint

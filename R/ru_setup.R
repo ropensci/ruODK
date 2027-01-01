@@ -120,14 +120,36 @@ print.ru_settings <- function(x, ...) {
 #'  \item\code{fid} The form ID.
 #'  }
 odata_svc_parse <- function(svc) {
+  if (
+    !is.character(svc) ||
+      length(svc) != 1L ||
+      is.na(svc) ||
+      !nzchar(svc)
+  ) {
+    ru_msg_abort("svc must be a single non-empty character string.")
+  }
   parts <- httr2::url_parse(svc)
-  pth <- parts$path %>%
-    stringr::str_remove("^/") %>%
-    stringr::str_split("/")
+  segments <- parts$path |>
+    stringr::str_remove("^/") |>
+    stringr::str_split("/") |>
+    magrittr::extract2(1)
+  if (
+    length(segments) < 5L ||
+      segments[[1]] != "v1" ||
+      segments[[2]] != "projects" ||
+      segments[[4]] != "forms"
+  ) {
+    ru_msg_abort(
+      paste0(
+        "svc must be an OData service URL like ",
+        '"https://host/v1/projects/<pid>/forms/<fid>.svc".'
+      )
+    )
+  }
   list(
     url = glue::glue("{parts$scheme}://{parts$hostname}"),
-    pid = pth[[1]][[3]],
-    fid = pth[[1]][[5]] %>% fs::path_ext_remove(.)
+    pid = segments[[3]],
+    fid = fs::path_ext_remove(segments[[5]])
   )
 }
 
@@ -284,86 +306,94 @@ ru_setup <- function(
   test_pp = NULL,
   test_odkc_version = NULL
 ) {
+  updates <- list()
+
   if (!is.null(svc)) {
     odata_components <- odata_svc_parse(svc)
-    Sys.setenv("ODKC_PID" = odata_components$pid)
-    Sys.setenv("ODKC_FID" = odata_components$fid)
-    Sys.setenv("ODKC_URL" = odata_components$url)
+    updates[["ODKC_PID"]] <- odata_components$pid
+    updates[["ODKC_FID"]] <- odata_components$fid
+    updates[["ODKC_URL"]] <- odata_components$url
   }
 
   # nolint start
   # The linter "undesirable_function_linter" would warn against changing global
   # state, which is exactly how ruODK persists settings and preferences.
+  # Collect all updates first and apply them at the end, so an invalid svc
+  # leaves the previous settings untouched.
   if (!is.null(pid)) {
-    Sys.setenv("ODKC_PID" = as.character(pid))
+    updates[["ODKC_PID"]] <- as.character(pid)
   }
   if (!is.null(fid)) {
-    Sys.setenv("ODKC_FID" = fid)
+    updates[["ODKC_FID"]] <- fid
   }
   if (!is.null(url)) {
-    Sys.setenv("ODKC_URL" = url)
+    updates[["ODKC_URL"]] <- url
   }
   if (!is.null(un)) {
-    Sys.setenv("ODKC_UN" = un)
+    updates[["ODKC_UN"]] <- un
   }
   if (!is.null(pw)) {
-    Sys.setenv("ODKC_PW" = pw)
+    updates[["ODKC_PW"]] <- pw
   }
   if (!is.null(pp)) {
-    Sys.setenv("ODKC_PP" = pp)
+    updates[["ODKC_PP"]] <- pp
   }
   if (!is.null(tz)) {
-    Sys.setenv("RU_TIMEZONE" = tz)
+    updates[["RU_TIMEZONE"]] <- tz
   }
   if (!is.null(odkc_version)) {
-    Sys.setenv("ODKC_VERSION" = odkc_version)
+    updates[["ODKC_VERSION"]] <- odkc_version
   }
   if (!is.null(retries)) {
-    Sys.setenv("RU_RETRIES" = retries)
+    updates[["RU_RETRIES"]] <- retries
   }
   if (!is.null(verbose)) {
-    Sys.setenv("RU_VERBOSE" = verbose)
+    updates[["RU_VERBOSE"]] <- verbose
   }
 
   if (!is.null(test_svc)) {
     odata_components <- odata_svc_parse(test_svc)
-    Sys.setenv("ODKC_TEST_PID" = odata_components$pid)
-    Sys.setenv("ODKC_TEST_FID" = odata_components$fid)
-    Sys.setenv("ODKC_TEST_URL" = odata_components$url)
+    updates[["ODKC_TEST_PID"]] <- odata_components$pid
+    updates[["ODKC_TEST_FID"]] <- odata_components$fid
+    updates[["ODKC_TEST_URL"]] <- odata_components$url
   }
 
   if (!is.null(test_pid)) {
-    Sys.setenv("ODKC_TEST_PID" = as.character(test_pid))
+    updates[["ODKC_TEST_PID"]] <- as.character(test_pid)
   }
   if (!is.null(test_fid)) {
-    Sys.setenv("ODKC_TEST_FID" = test_fid)
+    updates[["ODKC_TEST_FID"]] <- test_fid
   }
   if (!is.null(test_fid_zip)) {
-    Sys.setenv("ODKC_TEST_FID_ZIP" = test_fid_zip)
+    updates[["ODKC_TEST_FID_ZIP"]] <- test_fid_zip
   }
   if (!is.null(test_fid_att)) {
-    Sys.setenv("ODKC_TEST_FID_ATT" = test_fid_att)
+    updates[["ODKC_TEST_FID_ATT"]] <- test_fid_att
   }
   if (!is.null(test_fid_gap)) {
-    Sys.setenv("ODKC_TEST_FID_GAP" = test_fid_gap)
+    updates[["ODKC_TEST_FID_GAP"]] <- test_fid_gap
   }
   if (!is.null(test_fid_wkt)) {
-    Sys.setenv("ODKC_TEST_FID_WKT" = test_fid_wkt)
+    updates[["ODKC_TEST_FID_WKT"]] <- test_fid_wkt
   }
   if (!is.null(test_url)) {
-    Sys.setenv("ODKC_TEST_URL" = test_url)
+    updates[["ODKC_TEST_URL"]] <- test_url
   }
   if (!is.null(test_un)) {
-    Sys.setenv("ODKC_TEST_UN" = test_un)
+    updates[["ODKC_TEST_UN"]] <- test_un
   }
   if (!is.null(test_pw)) {
-    Sys.setenv("ODKC_TEST_PW" = test_pw)
+    updates[["ODKC_TEST_PW"]] <- test_pw
   }
   if (!is.null(test_pp)) {
-    Sys.setenv("ODKC_TEST_PP" = test_pp)
+    updates[["ODKC_TEST_PP"]] <- test_pp
   }
   if (!is.null(test_odkc_version)) {
-    Sys.setenv("ODKC_TEST_VERSION" = test_odkc_version)
+    updates[["ODKC_TEST_VERSION"]] <- test_odkc_version
+  }
+
+  if (length(updates) > 0L) {
+    do.call(Sys.setenv, updates)
   }
   # nolint end
 
@@ -581,7 +611,7 @@ get_test_pp <- function() {
 #' @export
 #' @rdname ru_settings
 get_ru_verbose <- function() {
-  Sys.getenv("RU_VERBOSE", unset = FALSE) %>% as.logical()
+  Sys.getenv("RU_VERBOSE", unset = FALSE) |> as.logical()
 }
 
 
@@ -755,7 +785,7 @@ get_test_odkc_version <- function() {
 #' @export
 #' @rdname ru_settings
 get_retries <- function() {
-  suppressWarnings(as.integer(Sys.getenv("RU_RETRIES", unset = 3))) %>%
+  suppressWarnings(as.integer(Sys.getenv("RU_RETRIES", unset = 3))) |>
     tidyr::replace_na(3L)
 }
 
