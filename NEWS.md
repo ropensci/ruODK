@@ -1,64 +1,34 @@
-# ruODK (development version)
+# ruODK 1.7.0
+This version targets ODK Central v2026.4.1, hardens parsing and downloads,
+and runs unit tests without an ODK Central test server.
 
-* `form_schema()` caches the schema of a published Form `version` for the R
-  session, so the schema drift check stops refetching every version on each
-  download.
-* `attachment_get()` downloads pending attachments concurrently, at most four
-  at a time, and retries transient errors like the single-request helper.
-* `form_schema_ext()` preallocates its result rows instead of appending row by
-  row, which avoids quadratic copying on large forms.
-* `ru_setup()` validates OData service URLs and applies environment updates
-  only after all inputs parse, so an invalid `svc` leaves previous settings
-  untouched.
-* `get_one_attachment()` downloads to a temporary file and moves it into place
-  only on success. Failed downloads leave no partial file and return `NA`.
-* `odata_submission_get()` and `odata_entitylist_data_get()` warn when ODK
-  Central returns `@odata.nextLink`, so a truncated page is not silent.
-* `odata_submission_rectangle()` returns a zero-row tibble for an empty OData
-  response (`value = []`) instead of erroring while listing list columns.
-* `form_schema()` now honours its `verbose` argument for the warning about a
-  draft without any fields.
+The developer experience now includes:
+
+- Unit tests run without the local test stack: network tests skip
+  individually instead of gating the whole suite.
+- Parser tests use seeded colliding inputs, a simple reference by
+  construction, and input-purity checks.
+- `data-raw/benchmark_parsers.R` reproduces offline parser timings.
+
+## Major changes
 * `entitylist_update()` gains `convert` to approve pending Submissions when
   setting `approval_required = FALSE`. ODK Central 2026.4 answers HTTP 400 code
   400.29 instead of disabling approval while Submissions are pending.
-* `entity_list()` no longer errors on empty Datasets: an empty Dataset
-  answers `[]`, which returns the documented columns with no rows, so the
-  result combines row-wise with non-empty results.
-* `odata_entitylist_metadata_get()` now reports non-filterable properties:
-  ODK Central serves them under the `FilterFunctions` annotation, which the
-  parser previously ignored while looking only for `FilterRestrictions`.
-* `entity_update()` rejects non-integer `base_version` values with a clear
-  error instead of sending them to the server.
-* `ru_http_request()` honours `terminate_on`: those statuses are returned
-  as responses instead of thrown, so missing attachments warn with
-  troubleshooting tips and wrong encryption passphrases report through
-  `yell_if_error()` rather than surfacing raw `httr2` errors.
-
 * `form_xml()` gains a `version` flag to read a published version's XML
   (#129).
 * `form_schema_ext()` gains a `version` flag to read a published version's
   extended schema (#129).
-* `form_schema_ext()` tolerates blank Select One or Select Multiple option
-  labels, recording `NA` labels instead of erroring (#139).
-* `odata_submission_get()` warns when previous published Form versions hold
-  fields at paths absent from the current version, as the OData feed uses
-  only the current Form definition. The warning points at
-  `submission_export(deleted_fields = TRUE)` to include fields from all
-  versions (#161).
-
+* `form_schema_ext()` also parses question hints in all languages
+  (`hint`, `hint_<lang>`) (#107).
 * `submission_edit()` edits one Submission field and optionally leaves a
   comment (#132).
-
-* New internal `ru_http_request()` centralises HTTP requests as the first
-  step of the `httr` to `httr2` migration (#154).
-
+* `submission_export()` gains `split_select_multiples`, `group_paths` and
+  `filter` parameters (#137).
 * Messages now use `usethis::ui_*()`, honour `options(ruODK.quiet = TRUE)`
   to silence messages, and drop the `cli`, `crayon` and `clisymbols`
   dependencies (#169).
-
-* `form_schema_ext()` also parses question hints in all languages
-  (`hint`, `hint_<lang>`) (#107).
-
+* New internal `ru_http_request()` centralises HTTP requests as the first
+  step of the `httr` to `httr2` migration (#154).
 * `app_user_create()` creates an App User in a Project (#121).
 * `app_user_delete()` deletes an App User (#121).
 * `app_user_list()` lists the App Users of a Project (#121).
@@ -86,8 +56,52 @@
 * `form_draft_xlsx()` downloads the XLSForm of a Draft Form (#123).
 * `submission_version_xml()` returns the XML of one Submission version
   (#124).
-* `submission_export()` gains `split_select_multiples`, `group_paths` and
-  `filter` parameters (#137).
+
+## Minor changes
+* `form_schema()` caches the schema of a published Form `version` for the R
+  session, so the schema drift check stops refetching every version on each
+  download.
+* `attachment_get()` downloads pending attachments concurrently, at most four
+  at a time, and retries transient errors like the single-request helper.
+* `form_schema_ext()` preallocates its result rows instead of appending row by
+  row, which avoids quadratic copying on large forms.
+* `ru_setup()` validates OData service URLs and applies environment updates
+  only after all inputs parse, so an invalid `svc` leaves previous settings
+  untouched.
+* `get_one_attachment()` downloads to a temporary file and moves it into place
+  only on success. Failed downloads leave no partial file and return `NA`.
+* `odata_submission_get()` and `odata_entitylist_data_get()` warn when ODK
+  Central returns `@odata.nextLink`, so a truncated page is not silent.
+* `odata_submission_rectangle()` returns a zero-row tibble for an empty OData
+  response (`value = []`) instead of erroring while listing list columns.
+* `form_schema()` now honours its `verbose` argument for the warning about a
+  draft without any fields.
+* `entity_list()` no longer errors on empty Datasets: an empty Dataset
+  answers `[]`, which returns the documented columns with no rows, so the
+  result combines row-wise with non-empty results.
+* `odata_entitylist_metadata_get()` now reports non-filterable properties:
+  ODK Central serves them under the `FilterFunctions` annotation, which the
+  parser previously ignored while looking only for `FilterRestrictions`.
+* `entity_update()` rejects non-integer `base_version` values with a clear
+  error instead of sending them to the server.
+* `ru_http_request()` honours `terminate_on`: those statuses are returned
+  as responses instead of thrown, so missing attachments warn with
+  troubleshooting tips and wrong encryption passphrases report through
+  `yell_if_error()` rather than surfacing raw `httr2` errors.
+* `form_schema_ext()` tolerates blank Select One or Select Multiple option
+  labels, recording `NA` labels instead of erroring (#139).
+* `odata_submission_get()` warns when previous published Form versions hold
+  fields at paths absent from the current version, as the OData feed uses
+  only the current Form definition. The warning points at
+  `submission_export(deleted_fields = TRUE)` to include fields from all
+  versions (#161).
+
+## Maintenance
+* The unit test suite runs without the ODK Central test stack; network tests
+  skip individually, and testthat edition 3 is enabled.
+* Parser tests cover colliding field names, nested groups, empty responses,
+  missing and NULL values, DST boundaries, and input purity.
+* `data-raw/benchmark_parsers.R` measures offline parser timings.
 
 # ruODK 1.6.0
 This version completes coverage for the ODK Central v2026.3.0 API.
