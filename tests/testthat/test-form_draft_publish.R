@@ -28,7 +28,7 @@ test_that("form_draft_publish makes the Draft the active definition", {
   # Same version string as published: allowed in Draft, resolved on publish.
   form_draft_create(fid = fid, xml = ru_test_form_xml(fid))
 
-  p <- form_draft_publish(fid = fid, version = "2")
+  p <- publish_draft_retry(fid = fid, version = "2")
   testthat::expect_equal(p$success, TRUE)
 
   fd <- form_detail(fid = fid)

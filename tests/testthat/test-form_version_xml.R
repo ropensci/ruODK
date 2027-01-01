@@ -12,10 +12,7 @@ test_that("form_version_xml returns the version definition", {
     odkc_version = get_test_odkc_version()
   )
 
-  fid <- glue::glue(
-    "ruodk_verx_{format(Sys.time(), '%Y%m%d%H%M%S')}"
-  ) |>
-    as.character()
+  fid <- unique_test_id("ruodk_verx")
   form_create(xml = ru_test_form_xml(fid), publish = TRUE)
 
   withr::defer(

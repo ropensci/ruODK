@@ -64,7 +64,7 @@ test_that("form_attachment_download downloads published bytes", {
     file = path,
     content_type = "text/csv"
   )
-  form_draft_publish(fid = fid)
+  publish_draft_retry(fid = fid)
 
   dest <- withr::local_tempfile(fileext = ".csv")
   out <- form_attachment_download(fid = fid, filename = csv, dest = dest)

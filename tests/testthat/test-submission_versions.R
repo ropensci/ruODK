@@ -12,10 +12,7 @@ test_that("submission_versions lists versions newest first", {
     odkc_version = get_test_odkc_version()
   )
 
-  fid <- glue::glue(
-    "ruodk_ver_{format(Sys.time(), '%Y%m%d%H%M%S')}"
-  ) |>
-    as.character()
+  fid <- unique_test_id("ruodk_ver")
   form_create(xml = ru_test_form_xml(fid), publish = TRUE)
 
   withr::defer(

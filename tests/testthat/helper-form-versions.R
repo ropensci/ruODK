@@ -69,13 +69,35 @@ versioned_post_submission <- function(fid, version, iid, field_xml) {
   invisible(r)
 }
 
+
+# Central processes form create and draft set events in the background while
+# holding a lock on the form. Publishing immediately can answer HTTP 409 with
+# problem code 409.25 ("The resource is being updated by another request").
+# Retry that transient conflict; any other conflict fails at once.
+publish_draft_retry <- function(..., attempts = 5L, wait = 0.2) {
+  for (attempt in seq_len(attempts)) {
+    result <- tryCatch(
+      form_draft_publish(...),
+      httr2_http_409 = function(e) e
+    )
+    if (!inherits(result, "httr2_http_409")) {
+      return(result)
+    }
+    code <- tryCatch(
+      httr2::resp_body_json(result$resp)$code,
+      error = function(e) NULL
+    )
+    if (!identical(as.numeric(code), 409.25) || attempt == attempts) {
+      stop(result)
+    }
+    Sys.sleep(wait * attempt)
+  }
+}
+
 # Create a two-version form, optionally with one submission per version.
 # Returns list(fid, iid1, iid2, val_v1, val_v2) and deletes the form on exit.
 setup_moved_field_form <- function(submit = TRUE) {
-  fid <- glue::glue(
-    "ruodk_ver_{format(Sys.time(), '%Y%m%d%H%M%S')}"
-  ) |>
-    as.character()
+  fid <- unique_test_id("ruodk_ver")
   val_v1 <- paste0("value-v1-", fid)
   val_v2 <- paste0("value-v2-", fid)
 
@@ -106,7 +128,7 @@ setup_moved_field_form <- function(submit = TRUE) {
     un = get_test_un(),
     pw = get_test_pw()
   )
-  form_draft_publish(
+  publish_draft_retry(
     pid = get_test_pid(),
     fid = fid,
     url = get_test_url(),

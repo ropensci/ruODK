@@ -16,3 +16,15 @@ local_offline_settings <- function(env = parent.frame()) {
     .local_envir = env
   )
 }
+
+# Build a Form or Entity List ID with a random suffix so two tests that start
+# in the same second cannot collide on the server.
+unique_test_id <- function(prefix) {
+  paste0(
+    prefix,
+    "_",
+    format(Sys.time(), "%Y%m%d%H%M%S"),
+    "_",
+    gsub("[^a-z0-9]", "", substr(ru_uuid(), 6, 13))
+  )
+}
