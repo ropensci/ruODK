@@ -15,6 +15,10 @@
 #' Either way, \code{\link{form_schema}} will always return a tibble with
 #' columns \code{name}, \code{type}, \code{path} and \code{ruodk_name}.
 #'
+#' The schema of a published \code{version} is immutable and cached for the
+#' R session, so later calls with the same arguments do not query ODK Central
+#' again.
+#'
 #' @param flatten Whether to flatten the resulting list of lists (TRUE) or not
 #'   (FALSE, default). Only applies to ODK Central version < 0.8.
 #' @param odata Whether to sanitise the field names to match the way they will
@@ -207,6 +211,7 @@ form_schema <- function(
     return(fs)
   } else {
     # nocov end
+    cache_key <- NULL
     if (!is.null(version)) {
       if (
         !is.character(version) ||
@@ -215,6 +220,20 @@ form_schema <- function(
           !nzchar(version)
       ) {
         ru_msg_abort("version must be a single non-empty character string.")
+      }
+      cache_key <- paste(
+        url,
+        pid,
+        fid,
+        version,
+        odkc_version,
+        flatten,
+        odata,
+        sep = "\r"
+      )
+      cached <- cache_get(cache_key)
+      if (!is.null(cached)) {
+        return(cached)
       }
       pth <- glue::glue(
         "v1/projects/{pid}/forms/{URLencode(fid, reserved = TRUE)}/",
@@ -257,6 +276,10 @@ form_schema <- function(
           x
         }
       })()
+
+    if (!is.null(cache_key) && nrow(fs) > 0) {
+      cache_set(cache_key, fs)
+    }
 
     # If the form is a draft form, fs is an empty tibble.
     # In this case, fall back to the draft form schema API path.

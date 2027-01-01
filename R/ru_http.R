@@ -77,6 +77,45 @@ ru_http_request <- function(
   terminate_on = NULL,
   retries = get_retries()
 ) {
+  req <- ru_http_request_build(
+    verb = verb,
+    url = url,
+    path = path,
+    query = query,
+    accept = accept,
+    headers = headers,
+    un = un,
+    pw = pw,
+    body = body,
+    encode = encode,
+    terminate_on = terminate_on,
+    retries = retries
+  )
+
+  if (!is.null(dest)) {
+    if (!overwrite && file.exists(dest)) {
+      ru_msg_abort(glue::glue('File "{dest}" already exists.'))
+    }
+    httr2::req_perform(req, path = dest)
+  } else {
+    httr2::req_perform(req)
+  }
+}
+
+ru_http_request_build <- function(
+  verb,
+  url,
+  path = NULL,
+  query = NULL,
+  accept = "application/json",
+  headers = NULL,
+  un = NULL,
+  pw = NULL,
+  body = NULL,
+  encode = NULL,
+  terminate_on = NULL,
+  retries = get_retries()
+) {
   # URL building preserves exact legacy semantics: the path is appended
   # verbatim (httr2::url_modify() would encode `$` in paths like `$metadata`
   # and `?` in embedded query strings, which httr left alone), while added
@@ -129,22 +168,25 @@ ru_http_request <- function(
   # get_one_attachment() warns on 404s, and submission_export() reports
   # wrong passphrases through yell_if_error(). All other statuses keep
   # httr2's default: error at 400 and above.
-  req <- httr2::req_error(
+  httr2::req_error(
     req,
     is_error = function(resp) {
       status <- httr2::resp_status(resp)
       status >= 400L && !status %in% (terminate_on %||% integer(0))
     }
   )
+}
 
-  if (!is.null(dest)) {
-    if (!overwrite && file.exists(dest)) {
-      ru_msg_abort(glue::glue('File "{dest}" already exists.'))
-    }
-    httr2::req_perform(req, path = dest)
-  } else {
-    httr2::req_perform(req)
-  }
+# Perform httr2 requests concurrently and return responses or httr2 errors in
+# input order. Callers handle per-request errors and retries.
+ru_perform_parallel <- function(reqs, paths, max_active = 4L) {
+  httr2::req_perform_parallel(
+    reqs,
+    paths = paths,
+    on_error = "continue",
+    progress = FALSE,
+    max_active = max_active
+  )
 }
 
 # usethis::use_test("ru_http")  # nolint

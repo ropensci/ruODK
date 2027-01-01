@@ -134,7 +134,7 @@ form_schema_ext <- function(
   # nocov start
   if (semver_lt(odkc_version, "0.8.0")) {
     # odkc_version < 0.8
-    "Form Schema Extended works better with ODK Central 0.8 and above" %>%
+    "Form Schema Extended works better with ODK Central 0.8 and above" |>
       ru_msg_warn()
   }
   # nocov end
@@ -165,44 +165,44 @@ form_schema_ext <- function(
     un = un,
     pw = pw,
     retries = retries
-  ) %>%
+  ) |>
     xml2::xml_ns_strip()
 
   ### parse translations
   all_translations <- xml2::xml_find_all(frm_xml, "//text")
   all_translations_ids <- xml2::xml_attr(all_translations, "id")
 
-  # initialize dataframe
-  extension <- data.frame(
-    path = character(0),
-    label = character(0),
-    hint = character(0),
-    stringsAsFactors = FALSE
-  )
-
   ### PART 1: parse labels
   raw_labels <- xml2::xml_find_all(frm_xml, "//label")
+  label_paths <- sub(
+    "/data",
+    "",
+    xml2::xml_attr(xml2::xml_parent(raw_labels), "ref")
+  )
+  n_rows <- sum(!is.na(label_paths))
+
+  # Preallocate one row per valid label path. Growing a data.frame row by row
+  # copies it on every append, which is quadratic in the number of fields.
+  extension <- data.frame(
+    path = rep(NA_character_, n_rows),
+    label = rep(NA_character_, n_rows),
+    hint = rep(NA_character_, n_rows),
+    stringsAsFactors = FALSE
+  )
+  row_idx <- 0L
 
   # iterate through labels
   for (i in seq_along(raw_labels)) {
     ## read label
     this_rawlabel <- raw_labels[i]
-
-    ## path
-    # get ref from parent, without leading "/data"
-    this_path <- sub(
-      "/data",
-      "",
-      xml2::xml_attr(xml2::xml_parent(this_rawlabel), "ref")
-    )
+    this_path <- label_paths[[i]]
 
     # ensure this is a valid path
     if (!is.na(this_path)) {
-      # add new empty row:
-      extension[nrow(extension) + 1, ] <- rep(NA, ncol(extension))
+      row_idx <- row_idx + 1L
 
       # add path
-      extension[nrow(extension), "path"] <- this_path
+      extension[row_idx, "path"] <- this_path
 
       # first check if label is mapped with a translation function
       has_translation <- xml2::xml_has_attr(this_rawlabel, "ref")
@@ -249,7 +249,7 @@ form_schema_ext <- function(
             # decide if 'default' language or specific language
             if (this_lang == "default") {
               # if 'default' language, save under column 'label':
-              extension[nrow(extension), "label"] <- xml2::xml_text(
+              extension[row_idx, "label"] <- xml2::xml_text(
                 xml2::xml_find_first(this_translation, "./value")
               )
             } else {
@@ -259,7 +259,7 @@ form_schema_ext <- function(
                 extension <- cbind(
                   extension,
                   data.frame(
-                    new_lang = rep(NA, nrow(extension))
+                    new_lang = rep(NA, n_rows)
                   )
                 )
                 colnames(extension)[ncol(extension)] <- paste0(
@@ -270,7 +270,7 @@ form_schema_ext <- function(
 
               # add the first value content of the translation
               extension[
-                nrow(extension),
+                row_idx,
                 paste0("label_", this_lang)
               ] <- xml2::xml_text(
                 xml2::xml_find_first(this_translation, "./value")
@@ -280,7 +280,7 @@ form_schema_ext <- function(
         }
       } else {
         # extract content
-        extension[nrow(extension), "label"] <- xml2::xml_text(this_rawlabel)
+        extension[row_idx, "label"] <- xml2::xml_text(this_rawlabel)
       }
 
       ### PART 1.3: parse hints
@@ -325,7 +325,7 @@ form_schema_ext <- function(
               )
 
               if (this_hintlang == "default") {
-                extension[nrow(extension), "hint"] <- xml2::xml_text(
+                extension[row_idx, "hint"] <- xml2::xml_text(
                   xml2::xml_find_first(this_hint_translation, "./value")
                 )
               } else {
@@ -334,7 +334,7 @@ form_schema_ext <- function(
                   extension <- cbind(
                     extension,
                     data.frame(
-                      new_hintlang = rep(NA, nrow(extension))
+                      new_hintlang = rep(NA, n_rows)
                     )
                   )
                   colnames(extension)[ncol(extension)] <- paste0(
@@ -344,7 +344,7 @@ form_schema_ext <- function(
                 }
 
                 extension[
-                  nrow(extension),
+                  row_idx,
                   paste0("hint_", this_hintlang)
                 ] <- xml2::xml_text(
                   xml2::xml_find_first(this_hint_translation, "./value")
@@ -353,7 +353,7 @@ form_schema_ext <- function(
             }
           }
         } else {
-          extension[nrow(extension), "hint"] <- xml2::xml_text(this_hint)
+          extension[row_idx, "hint"] <- xml2::xml_text(this_hint)
         }
       }
 
@@ -371,7 +371,7 @@ form_schema_ext <- function(
           extension <- cbind(
             extension,
             data.frame(
-              choices = rep(NA, nrow(extension))
+              choices = rep(NA, n_rows)
             )
           )
         }
@@ -462,7 +462,7 @@ form_schema_ext <- function(
                     extension <- cbind(
                       extension,
                       data.frame(
-                        new_choicelang = rep(NA, nrow(extension))
+                        new_choicelang = rep(NA, n_rows)
                       )
                     )
                     colnames(extension)[ncol(extension)] <- paste0(
@@ -503,7 +503,7 @@ form_schema_ext <- function(
             this_choicelang_colname <- this_choicelang
           }
 
-          extension[nrow(extension), this_choicelang_colname] <- list(list(list(
+          extension[row_idx, this_choicelang_colname] <- list(list(list(
             values = unlist(choice_values),
             labels = unlist(these_choicelabels)
           )))
@@ -573,7 +573,7 @@ form_schema_ext <- function(
           extension <- cbind(
             extension,
             data.frame(
-              choices = rep(NA, nrow(extension))
+              choices = rep(NA, n_rows)
             )
           )
         }
@@ -652,7 +652,7 @@ form_schema_ext <- function(
                     extension <- cbind(
                       extension,
                       data.frame(
-                        new_choicelang = rep(NA, nrow(extension))
+                        new_choicelang = rep(NA, n_rows)
                       )
                     )
                     colnames(extension)[ncol(extension)] <- paste0(
@@ -698,7 +698,7 @@ form_schema_ext <- function(
             this_choicelang_colname <- this_choicelang
           }
 
-          extension[nrow(extension), this_choicelang_colname] <- list(list(list(
+          extension[row_idx, this_choicelang_colname] <- list(list(list(
             values = unlist(choice_values),
             labels = unlist(these_choicelabels)
           )))
@@ -708,7 +708,7 @@ form_schema_ext <- function(
   }
 
   # join
-  fs_ext <- frm_schema %>% dplyr::left_join(extension, by = "path")
+  fs_ext <- frm_schema |> dplyr::left_join(extension, by = "path")
 
   return(fs_ext)
 }

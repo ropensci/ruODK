@@ -185,18 +185,7 @@ get_one_attachment <- function(
   )
 
   if (httr2::resp_is_error(resp)) {
-    # If the download fails, inspect src and try to curl the plain API call.
-    # nolint start
-    # https://docs.getodk.org/central-api-submission-management/#downloading-an-attachment
-    # nolint end
-    rlang::warn(glue::glue(
-      "download media attachment {fn}.\n",
-      "Troubleshooting tips:\n",
-      "* Does the file resource {fn} exist? Run in a Terminal:\n",
-      "  curl -ipu {un} {src} | cat\n",
-      "* Is {fn} an expected attachment of this submission? Run:\n",
-      '  curl -ipu {un} {stringr::str_replace(src, fn, "")}\n',
-    ))
+    rlang::warn(attachment_warning_message(fn, src, un))
     return(NA)
   }
 
@@ -235,6 +224,9 @@ get_one_attachment <- function(
 #'
 #' workdir/media/filename3.jpg
 #'
+#' Pending downloads run concurrently, at most four at a time, and retry
+#' transient errors up to `retries` times. Existing complete files are kept.
+#'
 #' @param sid One or many ODK submission UUIDs, an MD5 hash.
 #' @param fn One or many ODK form attachment filenames,
 #'   e.g. "1558330537199.jpg".
@@ -272,8 +264,8 @@ get_one_attachment <- function(
 #' fresh_raw <- odata_submission_get(parse = FALSE)
 #'
 #' # Step 3: Get attachment field "my_photo"
-#' fresh_parsed <- fresh_raw %>%
-#'   odata_submission_rectangle() %>%
+#' fresh_parsed <- fresh_raw |>
+#'   odata_submission_rectangle() |>
 #'   dplyr::mutate(
 #'     my_photo = attachment_get(id,
 #'       my_photo,
@@ -308,7 +300,7 @@ attachment_get <- function(
 
   fs::dir_create(dest_dir)
 
-  tibble::tibble(
+  rows <- tibble::tibble(
     pth = fs::path(dest_dir, fn),
     fn = fn,
     src = attachment_url(
@@ -323,9 +315,144 @@ attachment_get <- function(
     pw = pw,
     verbose = verbose,
     retries = retries
-  ) |>
-    purrr::pmap(get_one_attachment) |>
-    as.character()
+  )
+
+  n <- nrow(rows)
+  results <- rep(NA_character_, n)
+  pending <- logical(n)
+  for (i in seq_len(n)) {
+    this_pth <- rows$pth[[i]]
+    if (is.na(rows$fn[[i]])) {
+      "Filename is NA, skipping download.\n" |>
+        glue::glue() |>
+        ru_msg_noop(verbose = verbose)
+      next
+    }
+    if (fs::file_exists(this_pth) && fs::file_size(this_pth) != 76) {
+      'File already downloaded, keeping "{this_pth}".\n' |>
+        glue::glue() |>
+        ru_msg_noop(verbose = verbose)
+      results[[i]] <- as.character(this_pth)
+      next
+    }
+    pending[[i]] <- TRUE
+  }
+
+  idx <- which(pending)
+  if (length(idx) > 0L) {
+    tmp_paths <- vapply(
+      idx,
+      function(i) {
+        tempfile(
+          pattern = paste0(".", fs::path_file(rows$pth[[i]]), "-"),
+          tmpdir = as.character(dest_dir)
+        )
+      },
+      character(1)
+    )
+    on.exit(unlink(tmp_paths[fs::file_exists(tmp_paths)]), add = TRUE)
+
+    reqs <- lapply(idx, function(i) {
+      ru_http_request_build(
+        "GET",
+        rows$src[[i]],
+        accept = NULL,
+        un = rows$un[[i]],
+        pw = rows$pw[[i]],
+        terminate_on = c(404),
+        retries = rows$retries[[i]]
+      )
+    })
+    responses <- download_attachment_requests(
+      reqs,
+      tmp_paths,
+      retries = retries
+    )
+    for (k in seq_along(idx)) {
+      i <- idx[[k]]
+      resp <- responses[[k]]
+      downloaded <- inherits(resp, "httr2_response") &&
+        !httr2::resp_is_error(resp) &&
+        fs::file_exists(tmp_paths[[k]])
+      if (downloaded) {
+        fs::file_move(tmp_paths[[k]], rows$pth[[i]])
+        'File saved to "{rows$pth[[i]]}".\n' |>
+          glue::glue() |>
+          ru_msg_success(verbose = verbose)
+        results[[i]] <- as.character(rows$pth[[i]])
+      } else {
+        rlang::warn(attachment_warning_message(
+          rows$fn[[i]],
+          rows$src[[i]],
+          rows$un[[i]]
+        ))
+      }
+    }
+  }
+
+  results
+}
+
+is_transient_download_error <- function(resp) {
+  if (!inherits(resp, "httr2_error")) {
+    return(FALSE)
+  }
+  status <- resp$status
+  if (is.null(status)) {
+    return(TRUE)
+  }
+  status == 429L || status >= 500L
+}
+
+download_attachment_requests <- function(
+  reqs,
+  paths,
+  retries,
+  max_active = 4L
+) {
+  responses <- vector("list", length(reqs))
+  attempts <- max(as.integer(retries), 1L)
+  pending <- seq_along(reqs)
+  for (attempt in seq_len(attempts)) {
+    if (length(pending) == 0L) {
+      break
+    }
+    if (attempt > 1L) {
+      Sys.sleep(0.1 * (attempt - 1L))
+    }
+    unlink(paths[pending])
+    batch <- ru_perform_parallel(
+      reqs[pending],
+      paths[pending],
+      max_active = min(max_active, length(pending))
+    )
+    retry <- integer(0)
+    for (k in seq_along(pending)) {
+      i <- pending[[k]]
+      resp <- batch[[k]]
+      responses[[i]] <- resp
+      if (is_transient_download_error(resp) && attempt < attempts) {
+        retry <- c(retry, i)
+      }
+    }
+    pending <- retry
+  }
+  responses
+}
+
+attachment_warning_message <- function(fn, src, un) {
+  # If the download fails, inspect src and try to curl the plain API call.
+  # nolint start
+  # https://docs.getodk.org/central-api-submission-management/#downloading-an-attachment
+  # nolint end
+  glue::glue(
+    "download media attachment {fn}.\n",
+    "Troubleshooting tips:\n",
+    "* Does the file resource {fn} exist? Run in a Terminal:\n",
+    "  curl -ipu {un} {src} | cat\n",
+    "* Is {fn} an expected attachment of this submission? Run:\n",
+    '  curl -ipu {un} {stringr::str_replace(src, fn, "")}\n',
+  )
 }
 
 # usethis::use_test("attachment_get") # nolint
