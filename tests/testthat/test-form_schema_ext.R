@@ -367,4 +367,80 @@ test_that("align_choice_labels keeps labels without choices", {
   )
 })
 
+test_that("form_schema_ext parses many fields and languages", {
+  n <- 50L
+  fields <- paste0("f", seq_len(n))
+  labels_en <- paste0(
+    '<text id="/data/',
+    fields,
+    ':label"><value>En ',
+    seq_len(n),
+    "</value></text>",
+    collapse = ""
+  )
+  labels_fr <- paste0(
+    '<text id="/data/',
+    fields,
+    ':label"><value>Fr ',
+    seq_len(n),
+    "</value></text>",
+    collapse = ""
+  )
+  inputs <- paste0(
+    '<input ref="/data/',
+    fields,
+    '"><label ref="jr:itext(\'/data/',
+    fields,
+    ':label\')"/></input>',
+    collapse = ""
+  )
+  xml_text <- paste0(
+    "<h:html xmlns=\"http://www.w3.org/2002/xforms\" ",
+    "xmlns:h=\"http://www.w3.org/1999/xhtml\" ",
+    "xmlns:jr=\"http://openrosa.org/javarosa\">",
+    "<h:head><h:title>many</h:title><model><itext>",
+    "<translation lang=\"English (en)\">",
+    labels_en,
+    "</translation>",
+    "<translation lang=\"French (fr)\">",
+    labels_fr,
+    "</translation>",
+    "</itext><instance><data id=\"many\">",
+    paste0("<", fields, "/>", collapse = ""),
+    "</data></instance>",
+    paste0(
+      '<bind nodeset="/data/',
+      fields,
+      '" type="string"/>',
+      collapse = ""
+    ),
+    "</model></h:head><h:body>",
+    inputs,
+    "</h:body></h:html>"
+  )
+  schema <- tibble::tibble(
+    path = paste0("/", fields),
+    name = fields,
+    type = "string"
+  )
+  testthat::local_mocked_bindings(
+    form_schema = function(...) schema,
+    form_xml = function(...) xml2::read_xml(xml_text)
+  )
+
+  fsx <- form_schema_ext(
+    pid = 1,
+    fid = "many",
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    odkc_version = "2023.5.1",
+    verbose = FALSE
+  )
+  testthat::expect_equal(nrow(fsx), n)
+  testthat::expect_equal(fsx$path, paste0("/", fields))
+  testthat::expect_equal(fsx$`label_english_(en)`, paste0("En ", seq_len(n)))
+  testthat::expect_equal(fsx$`label_french_(fr)`, paste0("Fr ", seq_len(n)))
+})
+
 # usethis::use_r("form_schema_ext") # nolint

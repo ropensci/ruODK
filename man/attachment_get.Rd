@@ -102,6 +102,9 @@ workdir/media/filename1.jpg
 workdir/media/filename2.jpg
 
 workdir/media/filename3.jpg
+
+Pending downloads run concurrently, at most four at a time, and retry
+transient errors up to \code{retries} times. Existing complete files are kept.
 }
 \examples{
 \dontrun{
@@ -114,8 +117,8 @@ a_local_dir <- here::here()
 fresh_raw <- odata_submission_get(parse = FALSE)
 
 # Step 3: Get attachment field "my_photo"
-fresh_parsed <- fresh_raw \%>\%
-  odata_submission_rectangle() \%>\%
+fresh_parsed <- fresh_raw |>
+  odata_submission_rectangle() |>
   dplyr::mutate(
     my_photo = attachment_get(id,
       my_photo,

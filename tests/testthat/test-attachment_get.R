@@ -380,4 +380,161 @@ test_that("get_one_attachment keeps an existing complete file", {
   )
 })
 
+test_that("attachment_get downloads pending files and keeps existing", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+  existing <- fs::path(t, "existing.jpg")
+  writeBin(charToRaw("old"), existing)
+  seen <- new.env(parent = emptyenv())
+  seen$n <- 0L
+  seen$max_active <- 0L
+
+  testthat::local_mocked_bindings(
+    ru_perform_parallel = function(reqs, paths, max_active = 4L) {
+      seen$n <- length(reqs)
+      seen$max_active <- max_active
+      lapply(seq_along(reqs), function(k) {
+        writeBin(charToRaw("new"), paths[[k]])
+        httr2::response(200)
+      })
+    }
+  )
+
+  out <- attachment_get(
+    sid = c("uuid:1", "uuid:2", "uuid:3"),
+    fn = c("existing.jpg", "a.jpg", "b.jpg"),
+    local_dir = t,
+    pid = 1,
+    fid = "f",
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    retries = 1,
+    verbose = FALSE
+  )
+
+  testthat::expect_equal(seen$n, 2L)
+  testthat::expect_lte(seen$max_active, 4L)
+  testthat::expect_equal(
+    out,
+    as.character(fs::path(t, c("existing.jpg", "a.jpg", "b.jpg")))
+  )
+  testthat::expect_equal(
+    readBin(existing, "raw", file.info(existing)$size),
+    charToRaw("old")
+  )
+  testthat::expect_equal(
+    readBin(fs::path(t, "a.jpg"), "raw", file.info(fs::path(t, "a.jpg"))$size),
+    charToRaw("new")
+  )
+  testthat::expect_length(fs::dir_ls(t, all = TRUE), 3L)
+})
+
+test_that("attachment_get warns and returns NA for a failed file in a batch", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+
+  testthat::local_mocked_bindings(
+    ru_perform_parallel = function(reqs, paths, max_active = 4L) {
+      names <- sub(
+        ".*/",
+        "",
+        vapply(reqs, function(req) req$url, character(1))
+      )
+      lapply(seq_along(reqs), function(k) {
+        if (names[[k]] == "bad.jpg") {
+          writeBin(charToRaw("error-body"), paths[[k]])
+          return(httr2::response(404, body = charToRaw("{}")))
+        }
+        writeBin(charToRaw("ok"), paths[[k]])
+        httr2::response(200)
+      })
+    }
+  )
+
+  testthat::expect_warning(
+    out <- attachment_get(
+      sid = c("uuid:1", "uuid:2"),
+      fn = c("bad.jpg", "good.jpg"),
+      local_dir = t,
+      pid = 1,
+      fid = "f",
+      url = "http://example.com",
+      un = "u",
+      pw = "p",
+      retries = 1,
+      verbose = FALSE
+    ),
+    "Troubleshooting tips"
+  )
+  testthat::expect_true(is.na(out[[1]]))
+  testthat::expect_equal(out[[2]], as.character(fs::path(t, "good.jpg")))
+  testthat::expect_false(fs::file_exists(fs::path(t, "bad.jpg")))
+  testthat::expect_length(fs::dir_ls(t, all = TRUE), 1L)
+})
+
+test_that("attachment_get retries transient download errors", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+  calls <- new.env(parent = emptyenv())
+  calls$n <- 0L
+
+  fake_http_error <- function(status) {
+    structure(
+      list(message = paste("HTTP", status), status = status),
+      class = c(
+        paste0("httr2_http_", status),
+        "httr2_http",
+        "httr2_error",
+        "rlang_error",
+        "error",
+        "condition"
+      )
+    )
+  }
+
+  testthat::local_mocked_bindings(
+    ru_perform_parallel = function(reqs, paths, max_active = 4L) {
+      calls$n <- calls$n + 1L
+      lapply(seq_along(reqs), function(k) {
+        name <- sub(".*/", "", reqs[[k]]$url)
+        if (calls$n == 1L && name == "b.jpg") {
+          writeBin(charToRaw("partial"), paths[[k]])
+          return(fake_http_error(503))
+        }
+        writeBin(
+          charToRaw(paste0(name, "-attempt-", calls$n)),
+          paths[[k]]
+        )
+        httr2::response(200)
+      })
+    }
+  )
+
+  out <- attachment_get(
+    sid = c("uuid:1", "uuid:2"),
+    fn = c("a.jpg", "b.jpg"),
+    local_dir = t,
+    pid = 1,
+    fid = "f",
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    retries = 2,
+    verbose = FALSE
+  )
+
+  testthat::expect_equal(calls$n, 2L)
+  testthat::expect_equal(
+    out,
+    as.character(fs::path(t, c("a.jpg", "b.jpg")))
+  )
+  b_path <- fs::path(t, "b.jpg")
+  testthat::expect_equal(
+    readBin(b_path, "raw", file.info(b_path)$size),
+    charToRaw("b.jpg-attempt-2")
+  )
+  testthat::expect_length(fs::dir_ls(t, all = TRUE), 2L)
+})
+
 # usethis::use_r("attachment_get") # nolint

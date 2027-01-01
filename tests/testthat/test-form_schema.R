@@ -210,5 +210,83 @@ test_that("form_schema falls back to drafts for empty schemas", {
   testthat::expect_null(fs_pub)
 })
 
+test_that("form_schema caches version-pinned schemas", {
+  cache_clear()
+  on.exit(cache_clear(), add = TRUE)
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) {
+      calls <<- calls + 1L
+      httr2::response(
+        200,
+        headers = list(`Content-Type` = "application/json"),
+        body = charToRaw('[{"path":"/a","name":"a","type":"string"}]')
+      )
+    }
+  )
+
+  args <- list(
+    version = "1",
+    pid = 1,
+    fid = unique_test_id("cache"),
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    odkc_version = "2023.5.1",
+    verbose = FALSE
+  )
+  first <- do.call(form_schema, args)
+  second <- do.call(form_schema, args)
+  testthat::expect_equal(first, second)
+  testthat::expect_equal(calls, 1L)
+
+  args$version <- "2"
+  invisible(do.call(form_schema, args))
+  testthat::expect_equal(calls, 2L)
+})
+
+test_that("warn_on_schema_drift reuses cached version schemas", {
+  cache_clear()
+  on.exit(cache_clear(), add = TRUE)
+  paths <- character(0)
+  testthat::local_mocked_bindings(
+    ru_http_request = function(verb, url, path = NULL, ...) {
+      paths <<- c(paths, path)
+      body <- if (grepl("/versions$", path)) {
+        paste0(
+          '[{"version":"1","xmlFormId":"f",',
+          '"publishedAt":"2024-01-01T00:00:00.000Z"},',
+          '{"version":"2","xmlFormId":"f",',
+          '"publishedAt":"2024-02-01T00:00:00.000Z"}]'
+        )
+      } else {
+        '[{"path":"/a","name":"a","type":"string"}]'
+      }
+      httr2::response(
+        200,
+        headers = list(`Content-Type` = "application/json"),
+        body = charToRaw(body)
+      )
+    }
+  )
+
+  args <- list(
+    current_schema = tibble::tibble(path = "/a"),
+    pid = 1,
+    fid = unique_test_id("drift"),
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    odkc_version = "2023.5.1",
+    retries = 1
+  )
+  do.call(warn_on_schema_drift, args)
+  testthat::expect_length(paths, 3L)
+
+  do.call(warn_on_schema_drift, args)
+  testthat::expect_length(paths, 4L)
+  testthat::expect_match(paths[[4]], "/versions$")
+})
+
 # usethis::use_r("form_schema")
 # nolint end

@@ -1,5 +1,12 @@
 # ruODK (development version)
 
+* `form_schema()` caches the schema of a published Form `version` for the R
+  session, so the schema drift check stops refetching every version on each
+  download.
+* `attachment_get()` downloads pending attachments concurrently, at most four
+  at a time, and retries transient errors like the single-request helper.
+* `form_schema_ext()` preallocates its result rows instead of appending row by
+  row, which avoids quadratic copying on large forms.
 * `ru_setup()` validates OData service URLs and applies environment updates
   only after all inputs parse, so an invalid `svc` leaves previous settings
   untouched.

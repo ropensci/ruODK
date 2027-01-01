@@ -147,6 +147,10 @@ This variable caters for future breaking changes.
 
 Either way, \code{\link{form_schema}} will always return a tibble with
 columns \code{name}, \code{type}, \code{path} and \code{ruodk_name}.
+
+The schema of a published \code{version} is immutable and cached for the
+R session, so later calls with the same arguments do not query ODK Central
+again.
 }
 \examples{
 \dontrun{
