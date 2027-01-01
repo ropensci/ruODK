@@ -162,13 +162,23 @@ get_one_attachment <- function(
 
   yell_if_missing(url, un, pw)
 
+  download_dir <- fs::path_dir(pth)
+  if (!fs::dir_exists(download_dir)) {
+    fs::dir_create(download_dir)
+  }
+  tmp <- tempfile(
+    pattern = paste0(".", fs::path_file(pth), "-"),
+    tmpdir = as.character(download_dir)
+  )
+  on.exit(unlink(tmp), add = TRUE)
+
   resp <- ru_http_request(
     "GET",
     src,
     accept = NULL,
     un = un,
     pw = pw,
-    dest = pth,
+    dest = tmp,
     overwrite = TRUE,
     terminate_on = c(404),
     retries = retries
@@ -187,25 +197,23 @@ get_one_attachment <- function(
       "* Is {fn} an expected attachment of this submission? Run:\n",
       '  curl -ipu {un} {stringr::str_replace(src, fn, "")}\n',
     ))
+    return(NA)
   }
 
-  if (fs::file_exists(pth)) {
-    'File saved to "{pth}".\n' |>
-      glue::glue() |>
-      ru_msg_success(verbose = verbose)
-    pth |> as.character()
-  } else {
+  if (!fs::file_exists(tmp)) {
     # nocov start
-    # nolint start
-    # This is hard to test, as it requires a form with a missing attachment.
-    # This only ever happens on exotic upload errors.
-    # nolint end
     "File not found.\n" |>
       glue::glue() |>
       ru_msg_success(verbose = verbose)
-    NA
+    return(NA)
     # nocov end
   }
+
+  fs::file_move(tmp, pth)
+  'File saved to "{pth}".\n' |>
+    glue::glue() |>
+    ru_msg_success(verbose = verbose)
+  pth |> as.character()
 }
 
 #' Download attachments and return the local path.

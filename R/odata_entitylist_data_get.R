@@ -162,8 +162,11 @@ odata_entitylist_data_get <- function(
     retries = retries
   ) |>
     yell_if_error(url, un, pw) |>
-    httr2::resp_body_json() |>
-    janitor::clean_names()
+    httr2::resp_body_json()
+
+  warn_on_next_link(ds)
+
+  ds <- janitor::clean_names(ds)
 
   entities <- ds$value |>
     # Replace NULLs with NA in each list

@@ -40,7 +40,9 @@ The group name can be found through \code{\link{odata_service_get}}.}
 Example: 10, default: \code{NA} (none skipped).}
 
 \item{top}{The number of rows to return.
-Example: 100, default: \code{NA} (all returned).}
+Example: 100, default: \code{NA} (all returned).
+If more rows exist, ODK Central returns \verb{@odata.nextLink} and ruODK warns.
+Request the next page or increase or remove \code{top}.}
 
 \item{count}{If TRUE, an \code{@odata.count} property will be returned in the
 response from ODK Central. Default: \code{FALSE}.}
@@ -176,6 +178,8 @@ A list of lists.
 \item \code{value} contains the submissions as list of lists.
 \item \code{@odata.context} is the URL of the metadata.
 \item \code{@odata.count} is the total number of rows in the table.
+\item \code{@odata.nextLink} is present when \code{top} is set and more
+rows exist. ruODK warns and returns the current page.
 }
 }
 \description{

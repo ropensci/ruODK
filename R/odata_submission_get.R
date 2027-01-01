@@ -68,6 +68,8 @@
 #'   Example: 10, default: \code{NA} (none skipped).
 #' @param top The number of rows to return.
 #'   Example: 100, default: \code{NA} (all returned).
+#'   If more rows exist, ODK Central returns `@odata.nextLink` and ruODK warns.
+#'   Request the next page or increase or remove `top`.
 #' @param count If TRUE, an \code{@odata.count} property will be returned in the
 #'   response from ODK Central. Default: \code{FALSE}.
 #' @param wkt If TRUE, geospatial data will be returned as WKT (Well Known Text)
@@ -140,6 +142,8 @@
 #'  \item \code{value} contains the submissions as list of lists.
 #'  \item \code{@odata.context} is the URL of the metadata.
 #'  \item \code{@odata.count} is the total number of rows in the table.
+#'  \item \code{@odata.nextLink} is present when \code{top} is set and more
+#'    rows exist. ruODK warns and returns the current page.
 #' }
 # nolint start
 #' @seealso \url{https://docs.getodk.org/central-api-odata-endpoints/#odata-form-service}
@@ -223,30 +227,30 @@ odata_submission_get <- function(
   # Some query parameters are only valid if non-NULL
   if (!is.null(skip)) {
     qry$`$skip` <- as.integer(skip)
-    "Skipping first {as.integer(skip)} records" %>%
-      glue::glue() %>%
+    "Skipping first {as.integer(skip)} records" |>
+      glue::glue() |>
       ru_msg_info(verbose = verbose)
   }
   if (!is.null(top)) {
     qry$`$top` <- as.integer(top)
-    "Limiting to max {as.integer(top)} records" %>%
-      glue::glue() %>%
+    "Limiting to max {as.integer(top)} records" |>
+      glue::glue() |>
       ru_msg_info(verbose = verbose)
   }
   # Some query parameters are only supported in later ODKC versions
   # ODKC >= 1.1
   if (semver_gt(odkc_version, "1.0.0") && !is.null(filter) && filter != "") {
     qry$`$filter` <- as.character(filter)
-    "Filtering records with {as.character(filter)}" %>%
-      glue::glue() %>%
+    "Filtering records with {as.character(filter)}" |>
+      glue::glue() |>
       ru_msg_info(verbose = verbose)
   }
 
   # ODKC_VERSION >= 1.2
   if (semver_gt(odkc_version, "1.1.0") && !is.null(expand) && expand == TRUE) {
     qry$`$expand` <- "*"
-    "Expanding all nested repeats" %>%
-      glue::glue() %>%
+    "Expanding all nested repeats" |>
+      glue::glue() |>
       ru_msg_info(verbose = verbose)
   }
 
@@ -264,9 +268,11 @@ odata_submission_get <- function(
     un = un,
     pw = pw,
     retries = retries
-  ) %>%
-    yell_if_error(., url, un, pw) %>%
+  ) |>
+    yell_if_error(url, un, pw) |>
     httr2::resp_body_json()
+
+  warn_on_next_link(sub)
 
   ru_msg_success("Downloaded submissions.", verbose = verbose)
 
@@ -311,48 +317,46 @@ odata_submission_get <- function(
   ru_msg_info("Parsing submissions...", verbose = verbose)
 
   # Rectangle, handle date/times, attachments, geopoints, geotraces, geoshapes
-  sub <- sub %>%
+  sub <- sub |>
     odata_submission_rectangle(
       form_schema = fs,
       names_sep = names_sep,
       clean_names = clean_names,
       verbose = verbose
-    ) %>%
+    ) |>
     handle_ru_datetimes(
       form_schema = fs,
       verbose = verbose
-    ) %>%
-    {
-      # nolint
-      if (download == TRUE) {
-        fs::dir_create(local_dir)
-        handle_ru_attachments(
-          data = .,
-          form_schema = fs,
-          local_dir = local_dir,
-          pid = pid,
-          fid = fid,
-          url = url,
-          un = un,
-          pw = pw,
-          retries = retries,
-          verbose = verbose
-        )
-      } else {
-        .
-      }
-    } %>%
+    )
+
+  if (download == TRUE) {
+    fs::dir_create(local_dir)
+    sub <- handle_ru_attachments(
+      data = sub,
+      form_schema = fs,
+      local_dir = local_dir,
+      pid = pid,
+      fid = fid,
+      url = url,
+      un = un,
+      pw = pw,
+      retries = retries,
+      verbose = verbose
+    )
+  }
+
+  sub <- sub |>
     handle_ru_geopoints(
       form_schema = fs,
       wkt = wkt,
       verbose = verbose
-    ) %>%
+    ) |>
     handle_ru_geotraces(
       form_schema = fs,
       wkt = wkt,
       verbose = verbose,
       odkc_version = odkc_version
-    ) %>%
+    ) |>
     handle_ru_geoshapes(
       form_schema = fs,
       wkt = wkt,
@@ -465,6 +469,22 @@ warn_on_schema_drift <- function(
       "so submissions made under previous versions can miss values. ",
       "To include fields from all versions, use ",
       "submission_export(deleted_fields = TRUE)."
+    ),
+    call. = FALSE
+  )
+  invisible(NULL)
+}
+
+warn_on_next_link <- function(response) {
+  next_link <- response[["@odata.nextLink"]]
+  if (is.null(next_link)) {
+    return(invisible(NULL))
+  }
+  rlang::warn(
+    glue::glue(
+      "ODK Central returned @odata.nextLink: {next_link}. ",
+      "This response holds one page; more rows exist. ",
+      "Request the next page or increase or remove $top."
     ),
     call. = FALSE
   )

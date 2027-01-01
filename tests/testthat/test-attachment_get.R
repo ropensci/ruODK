@@ -289,4 +289,95 @@ test_that("attachment_get warns on failed downloads", {
   )
 })
 
+test_that("get_one_attachment leaves no file behind on failed download", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+  pth <- fs::path(t, "photo.jpg")
+  src <- "http://example.com/photo.jpg"
+
+  testthat::local_mocked_bindings(
+    ru_http_request = function(..., dest = NULL) {
+      if (!is.null(dest)) {
+        writeBin(charToRaw("error-body"), dest)
+      }
+      httr2::response(404, body = charToRaw("{}"))
+    }
+  )
+
+  testthat::expect_warning(
+    out <- get_one_attachment(
+      pth,
+      "photo.jpg",
+      src,
+      url = "http://example.com",
+      un = "u",
+      pw = "p",
+      verbose = FALSE
+    ),
+    "Troubleshooting tips"
+  )
+  testthat::expect_true(is.na(out))
+  testthat::expect_false(fs::file_exists(pth))
+  testthat::expect_length(fs::dir_ls(t), 0L)
+})
+
+test_that("get_one_attachment replaces a stale error file on success", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+  pth <- fs::path(t, "photo.jpg")
+  writeBin(raw(76), pth)
+  src <- "http://example.com/photo.jpg"
+
+  testthat::local_mocked_bindings(
+    ru_http_request = function(..., dest = NULL) {
+      writeBin(charToRaw("fresh-bytes"), dest)
+      httr2::response(200)
+    }
+  )
+
+  out <- get_one_attachment(
+    pth,
+    "photo.jpg",
+    src,
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    verbose = FALSE
+  )
+  testthat::expect_equal(out, as.character(pth))
+  testthat::expect_equal(
+    readBin(pth, "raw", file.info(pth)$size),
+    charToRaw("fresh-bytes")
+  )
+  files <- fs::dir_ls(t)
+  testthat::expect_length(files, 1L)
+  testthat::expect_equal(fs::path_file(files), "photo.jpg")
+})
+
+test_that("get_one_attachment keeps an existing complete file", {
+  local_offline_settings()
+  t <- withr::local_tempdir()
+  pth <- fs::path(t, "photo.jpg")
+  writeBin(charToRaw("existing"), pth)
+
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) stop("download must not run")
+  )
+
+  out <- get_one_attachment(
+    pth,
+    "photo.jpg",
+    "http://example.com/photo.jpg",
+    url = "http://example.com",
+    un = "u",
+    pw = "p",
+    verbose = FALSE
+  )
+  testthat::expect_equal(out, as.character(pth))
+  testthat::expect_equal(
+    readBin(pth, "raw", file.info(pth)$size),
+    charToRaw("existing")
+  )
+})
+
 # usethis::use_r("attachment_get") # nolint

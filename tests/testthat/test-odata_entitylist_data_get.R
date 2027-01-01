@@ -156,4 +156,31 @@ test_that("odata_entitylist_data_get warns if odkc_version too low", {
   )
 })
 
+test_that("odata_entitylist_data_get warns on @odata.nextLink", {
+  fake_response <- httr2::response(
+    200,
+    headers = list(`Content-Type` = "application/json"),
+    body = charToRaw(paste0(
+      '{"value":[],',
+      '"@odata.nextLink":"https://example.com/Entities?$top=1"}'
+    ))
+  )
+  testthat::local_mocked_bindings(
+    ru_http_request = function(...) fake_response
+  )
+
+  testthat::expect_warning(
+    out <- odata_entitylist_data_get(
+      pid = 1,
+      did = "d",
+      url = "http://example.com",
+      un = "u",
+      pw = "p",
+      odkc_version = "2023.5.1"
+    ),
+    "nextLink"
+  )
+  testthat::expect_equal(nrow(out$value), 0L)
+})
+
 # usethis::use_r("odata_entitylist_data_get") # nolint
